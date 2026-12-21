@@ -329,10 +329,6 @@ release tag is what that release uses.
   `annotationProcessor`, and `testAnnotationProcessor`.
 - Sets a Guava `33.8.0-jre` version floor for Checkstyle and Error Prone to fix `CVE-2026-102554` and `GHSA-v5x9-67m3-7m56`.
   Consumer Checkstyle `toolVersion` overrides remain supported.
-- Sets a commonmark `0.31.0` version floor for Error Prone, whose google-java-format parses Markdown javadoc with it,
-  to fix commonmark-java's denial-of-service advisories: it declares `commonmark-ext-gfm-tables` `0.31.0`, which
-  depends on `commonmark` (core) `0.31.0`, so core resolves to at least that version too. A consumer that excludes the
-  tables extension from `errorprone` needs its own core floor.
 - Adds Error Prone analysis dependencies:
   - `com.google.errorprone:error_prone_core`
   - `com.uber.nullaway:nullaway`
@@ -423,7 +419,7 @@ It:
 - `installGitHooks` asks `git` (it must be on the `PATH`) where Git runs hooks: `.git/hooks`, or in a linked worktree the main repository's hooks directory, which all linked worktrees share (so a worktree with a different `scripts/git-hooks/pre-commit` updates the shared hook). When `core.hooksPath` is set, in the repository or globally, it installs nothing and leaves those hooks to you; set your own `core.hooksPath` if worktrees need separate hooks. If git can't run or the lookup fails, it warns and skips.
 
 ## Plugin project CI (maintainers)
-- Checked-in Linux jobs run on `ubuntu-26.04`, with Gradle `9.9.1` and the existing JDK baselines.
+- Checked-in Linux jobs run on `ubuntu-26.04`, with Gradle `9.9.4` and the existing JDK baselines.
 - `.github/workflows/ci.yml` runs the default build path: compilation toolchain JDK 17 (Kotlin, and the Java toolchain it sets); Gradle runtime and the default test launcher on JDK 25.
 - `.github/workflows/testing-legacy-jdk.yml` runs a matrix on legacy runtime JDKs (`17`, `21`).
 - The legacy matrix uses `-PjavaConventions.runtimeJdkVersion=<version>` to set the plugin project's own `Test` runtime launcher.
@@ -458,5 +454,5 @@ It:
 - `.github/workflows/supply-chain.yml` runs the [leanish/leanish-development](https://github.com/leanish/leanish-development)
   gate: on a PR it fails what the change makes worse (new advisories, young versions, unpinned new actions), and it scans
   `main` on every push and daily; an open PR is checked again only when it's reopened, updated, edited or re-run.
-  `.github/dependency-floors.json` records the Guava and commonmark floors, which the gate checks against what the build
-  declares and resolves.
+  `.github/dependency-floors.json` records the Guava floor, which the gate checks against what the build declares and
+  resolves.

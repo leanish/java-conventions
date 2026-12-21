@@ -16,21 +16,6 @@
       ],
       "reason": "Checkstyle and Error Prone pull an affected Guava; the conventions inject this floor into consumers' checkstyle and errorprone configurations, mirrored here so the gate checks it",
       "added": "2026-10-05"
-    },
-    {
-      "ecosystem": "Maven",
-      "package": "org.commonmark:commonmark-ext-gfm-tables",
-      "version": "0.31.0",
-      "declaredIn": "build.gradle.kts",
-      "selector": [
-        ":conventionErrorprone"
-      ],
-      "purpose": "security",
-      "advisories": [
-        "GHSA-cx98-gqcg-rp8q"
-      ],
-      "reason": "Error Prone's google-java-format pulls an affected commonmark to parse Markdown javadoc; the conventions inject this floor into consumers' errorprone configuration, mirrored here so the gate checks it. It also raises commonmark core, which tables 0.31.0 depends on at the same version",
-      "added": "2026-11-03"
     }
   ]
 }
