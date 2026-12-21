@@ -2,16 +2,6 @@
 
 ## 0.7.1
 
-### Changed
-- Upgraded the tools injected into consumer builds: Checkstyle from `14.4.0` to `14.5.0`, Error Prone
-  (`error_prone_core` and `error_prone_annotations`) from `2.52.0` to `2.54.0`, NullAway from `0.14.3` to `0.14.4`, PIT
-  from `1.30.2` to `1.31.0`, and the Spotless Gradle plugin from `8.11.0` to `8.12.0`. Builds that passed on 0.7.0 may
-  get new Checkstyle, Error Prone or NullAway findings, or different mutation results.
-- The plugin no longer declares `commonmark-ext-gfm-tables` on consumers' Error Prone classpath: Error Prone `2.54.0`
-  brings commonmark `0.33.0` itself, above the `0.31.0` floor. A build that forces an older Error Prone needs its own
-  floor.
-- Upgraded the Gradle wrapper from `9.9.1` to `9.9.4`.
-
 ## 0.7.0
 
 ### Upgrading from 0.6.x
