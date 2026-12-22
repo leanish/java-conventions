@@ -77,7 +77,7 @@ internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
             // Gradle Provider<T> does not support nullable T; blank means "owner unresolved".
             ?: ""
     }
-    // By default, a build's projects share one GitHub repository, named like the root project.
+    // The default repository name comes from the root project, for every project of the build.
     val publishingGithubRepository = providers.provider { rootProject.name }
     val publishingPomName = providers.provider { name }
     val publishingPomDescription = providers.provider { description?.takeIf(String::isNotBlank) ?: name }

@@ -3,8 +3,8 @@
 ## 0.7.2
 
 ### Upgrading from 0.7.1
-- In a multi-project build, a subproject's default POM URL, SCM and `GitHubPackages` repository now use the root project's
-  name as the GitHub repository. Check that `rootProject.name` is that repository's name. **If a subproject has a GitHub
+- In a multi-project build with a GitHub owner, a subproject's default POM URL and SCM, and the `GitHubPackages`
+  repository that the plugin adds, now use the root project's name as the GitHub repository. Check that `rootProject.name` is that repository's name. **If a subproject has a GitHub
   repository of its own, set every value it relied on in its build script before publishing with this version** (README,
   "Overriding publishing"): its POM's `url`, the `url`, `connection` and `developerConnection` of its `scm`, and the `url`
   of `GitHubPackages`. If it already set only some of them, the others now point to the root project's repository.
