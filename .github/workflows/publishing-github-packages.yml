@@ -31,7 +31,7 @@ on:
         type: boolean
         default: false
     # Only `central` uses these. GitHub gives a reusable workflow its caller's environment secrets only when the caller
-    # passes them by name (or inherits all), although at that point the caller itself reads them as empty.
+    # passes them by name (or inherits all).
     secrets:
       MAVEN_CENTRAL_USERNAME:
         required: false
@@ -318,7 +318,8 @@ jobs:
     # Maven Central takes no SNAPSHOTs, and a release comes only from its tag: any other run stays out of the environment.
     if: inputs.maven-central && github.event_name == 'workflow_dispatch' && github.ref_type == 'tag'
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    # Above the upload's limit plus every status request's, so the last step can always say how it ended.
+    timeout-minutes: 75
     environment: maven-central
     # Like publish: no checkout, no Gradle, no cache. Each secret is only in the step that needs it.
     permissions: {}
@@ -416,12 +417,12 @@ jobs:
             || { echo "::error::no answer to the upload: look for the deployment $deployment in the Portal before running this again"; exit 1; }
           [ "$status" = 201 ] || { echo "::error::the upload returned $status: $(answered)"; exit 1; }
           id=$(tr -d '[:space:]' < "$answer")
-          [[ "$id" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::unexpected deployment id: $(answered)"; exit 1; }
+          [[ "$id" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::the upload was accepted with an unexpected deployment id, $(answered): look for the deployment $deployment in the Portal before running this again"; exit 1; }
           echo "### Maven Central deployment $deployment: $id" | tee -a "$GITHUB_STEP_SUMMARY"
 
           state=unknown
           for ((poll = 0; poll < POLLS; poll++)); do
-            status=$(curl -sS --max-time 60 -o "$answer" -w '%{http_code}' -X POST -H @"$auth" "$CENTRAL/status?id=$id") || status=none
+            status=$(curl -sS --max-time 10 -o "$answer" -w '%{http_code}' -X POST -H @"$auth" "$CENTRAL/status?id=$id") || status=none
             if [ "$status" = 200 ]; then
               state=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["deploymentState"])' "$answer")
             else

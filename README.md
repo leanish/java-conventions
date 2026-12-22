@@ -454,11 +454,12 @@ It:
     - The calling repository needs a `maven-central` environment with these secrets: `MAVEN_CENTRAL_USERNAME` and
       `MAVEN_CENTRAL_PASSWORD` (a Portal user token), `MAVEN_SIGNING_KEY` (the armored secret key) and
       `MAVEN_SIGNING_PASSPHRASE`; and with the variable `MAVEN_SIGNING_FINGERPRINT` (the key's 40 hexadecimal digits, in
-      uppercase). The key signs with its primary key: Central doesn't accept a subkey's signature.
+      uppercase). Limit the environment to `v*` tags, so no branch's workflow can use the key. The primary key itself
+      signs, so it must be able to: Central doesn't accept a subkey's signature.
     - The caller passes the four secrets by name (`MAVEN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}`, and so on).
       Without that, the job gets them empty and fails.
     - A failed upload or validation isn't repeated. Look for the deployment in the Portal, by its name
-      (`<repository>-<version>`), before running the job again.
+      (`widget-1.2.3` for `acme/widget`), before running the job again.
 - The build resolves `convention*` configurations (`conventionCheckstyle`, `conventionErrorprone`, …) that mirror what the
   plugin injects into consumer builds, with the same Guava floor, so a dependency scan of this repository covers the
   versions consumers get. Nothing compiles against them; `ConventionMirrorsTest` (part of `check`) applies the plugin to a

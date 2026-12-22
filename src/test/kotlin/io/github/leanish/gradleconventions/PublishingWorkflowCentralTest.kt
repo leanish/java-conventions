@@ -24,8 +24,8 @@ import java.util.zip.ZipInputStream
 
 /**
  * Runs the shell of the reusable publishing workflow's `central` job, step by step, on a made-up hand-over: with a key
- * made for the test, and against a stand-in for Maven Central's API. It needs bash, gpg, zip and curl, like the job: a
- * missing one fails the test.
+ * made for the test, and against a stand-in for Maven Central's API. It needs bash 4 or later, gpg, zip and curl, like
+ * the job: a missing one fails the test.
  */
 class PublishingWorkflowCentralTest {
     private data class Request(val method: String, val target: String, val authorization: String?, val body: ByteArray)
