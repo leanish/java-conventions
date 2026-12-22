@@ -428,7 +428,8 @@ It:
   It then calls the reusable `.github/workflows/publishing-github-packages.yml` (see below). The local
   `publishAllPublicationsToGitHubPackagesRepository` path still runs Gradle with your credentials.
 - `.github/workflows/publishing-github-packages.yml` is a reusable workflow (`workflow_call`) that publishes a Gradle
-  build to the calling repository's GitHub Packages without Gradle ever holding a write token:
+  build to the calling repository's GitHub Packages, and optionally to Maven Central, without Gradle ever holding a
+  write token:
   - Its `prepare` job (read-only; build code there can use its read token, so it can read any package that token
     may read) reads the version from the root project, builds and stages the publications in
     `build/publication-staging`, and hands them over as an artifact (one per attempt, kept 30 days). Its `publish`
@@ -446,6 +447,18 @@ It:
     `build/publication-staging`. Call it pinned by full commit SHA:
     `uses: leanish/java-conventions/.github/workflows/publishing-github-packages.yml@<sha>`.
   - A green run means the files are on the registry; it doesn't resolve them from a consumer.
+  - With `maven-central: true`, a release also goes to Maven Central. The `central` job takes the same files as
+    `publish`, signs them, uploads them as one deployment and waits until Central has validated it. A person then
+    publishes it from the [Portal](https://central.sonatype.com/publishing/deployments), which can't be undone. The job
+    runs only on a dispatch from a tag, so a SNAPSHOT is never sent, and it refuses plugin markers.
+    - The calling repository needs a `maven-central` environment with these secrets: `MAVEN_CENTRAL_USERNAME` and
+      `MAVEN_CENTRAL_PASSWORD` (a Portal user token), `MAVEN_SIGNING_KEY` (the armored secret key) and
+      `MAVEN_SIGNING_PASSPHRASE`; and with the variable `MAVEN_SIGNING_FINGERPRINT` (the key's 40 hexadecimal digits, in
+      uppercase). The key signs with its primary key: Central doesn't accept a subkey's signature.
+    - The caller passes the four secrets by name (`MAVEN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}`, and so on).
+      Without that, the job gets them empty and fails.
+    - A failed upload or validation isn't repeated. Look for the deployment in the Portal, by its name
+      (`<repository>-<version>`), before running the job again.
 - The build resolves `convention*` configurations (`conventionCheckstyle`, `conventionErrorprone`, …) that mirror what the
   plugin injects into consumer builds, with the same Guava floor, so a dependency scan of this repository covers the
   versions consumers get. Nothing compiles against them; `ConventionMirrorsTest` (part of `check`) applies the plugin to a

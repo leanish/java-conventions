@@ -1,10 +1,11 @@
-name: Publishing GitHub Packages (reusable)
+name: Publishing a Gradle build (reusable)
 
 # Publishes a Gradle build's publications to the calling repository's GitHub Packages without Gradle ever holding a
 # write token: `prepare` builds and stages them with read-only permissions, `publish` uploads exactly the expected
 # files with `packages: write` and runs no Gradle and no repository code. GitHub Packages generates all
 # maven-metadata.xml itself from the uploaded files (a PUT of one is accepted and ignored), so only artifacts and
 # their checksums are uploaded. Success means the files are on the registry; resolving them isn't checked here.
+# `central`, off by default, signs the same files and sends them to Maven Central, where a person publishes them.
 #
 # The caller grants at most `contents: read` and `packages: write`, serializes its runs with `concurrency` (versions
 # share the coordinate metadata), and its build declares the version on the root project and a `Staging` maven
@@ -23,9 +24,27 @@ on:
         description: The JDKs to install, one per line; the last one runs Gradle.
         type: string
         default: "25"
+      maven-central:
+        description: >-
+          Whether a release also goes to Maven Central, as a deployment that a person publishes from the Portal. The
+          calling repository needs a `maven-central` environment with the key and the token (see the README).
+        type: boolean
+        default: false
+    # Only `central` uses these. GitHub gives a reusable workflow its caller's environment secrets only when the caller
+    # passes them by name (or inherits all), although at that point the caller itself reads them as empty.
+    secrets:
+      MAVEN_CENTRAL_USERNAME:
+        required: false
+      MAVEN_CENTRAL_PASSWORD:
+        required: false
+      MAVEN_SIGNING_KEY:
+        required: false
+      MAVEN_SIGNING_PASSPHRASE:
+        required: false
 
 env:
   REGISTRY: https://maven.pkg.github.com/${{ github.repository }}
+  CENTRAL: https://central.sonatype.com/api/v1/publisher
   COORDINATES: ${{ inputs.coordinates }}
   # The files each coordinate must publish, as suffixes after `<artifact>-<version>`. publish requires exactly these,
   # each with its .md5/.sha1/.sha256/.sha512, plus a SNAPSHOT's version metadata: nothing else.
@@ -292,3 +311,128 @@ jobs:
             esac
           done
           echo "done; the registry generates the Maven metadata from these files"
+
+  central:
+    name: Send to Maven Central
+    needs: prepare
+    # Maven Central takes no SNAPSHOTs, and a release comes only from its tag: any other run stays out of the environment.
+    if: inputs.maven-central && github.event_name == 'workflow_dispatch' && github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    environment: maven-central
+    # Like publish: no checkout, no Gradle, no cache. Each secret is only in the step that needs it.
+    permissions: {}
+    steps:
+      - name: Download the hand-over
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.prepare.outputs.handover }}
+          path: ${{ runner.temp }}/handover
+
+      # As in publish, what may be sent comes from this workflow and the ref, not from prepare. The checksums Central
+      # asks for are Gradle's, so they must match the files.
+      - name: Check the release
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$REF_NAME" = "v$VERSION" ]] \
+            || { echo "::error::Maven Central takes only a release from its own tag, not $VERSION from $REF_NAME"; exit 1; }
+          cd "$RUNNER_TEMP/handover/files"
+          [ -z "$(find . ! -type f ! -type d)" ] || { echo "::error::the hand-over contains non-regular files"; exit 1; }
+          artifacts="$RUNNER_TEMP/artifacts.txt"
+          : > "$artifacts"
+          for coordinate in $COORDINATES; do
+            [[ "$coordinate" =~ ^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$ && "/$coordinate/" != */./* && "/$coordinate/" != */../* ]] \
+              || { echo "::error::invalid coordinate: $coordinate"; exit 1; }
+            artifact="${coordinate##*/}"
+            [[ "$artifact" != *.gradle.plugin ]] \
+              || { echo "::error::$coordinate is a plugin marker: plugins go to the Gradle Plugin Portal"; exit 1; }
+            for suffix in $FILES_LIBRARY; do printf '%s\n' "$coordinate/$VERSION/$artifact-$VERSION$suffix" >> "$artifacts"; done
+          done
+          diff <(while read -r file; do printf '%s\n' "$file" "$file".{md5,sha1,sha256,sha512}; done < "$artifacts" | LC_ALL=C sort) \
+            <(find . -type f | cut -c3- | LC_ALL=C sort) \
+            || { echo "::error::the hand-over isn't exactly the expected files (diff above: < missing, > unexpected)"; exit 1; }
+          while read -r file; do
+            for algorithm in md5 sha1 sha256 sha512; do
+              [ "$(cat "$file.$algorithm")" = "$("${algorithm}sum" < "$file" | cut -d' ' -f1)" ] \
+                || { echo "::error::$file.$algorithm doesn't match the file"; exit 1; }
+            done
+          done < "$artifacts"
+
+      - name: Sign
+        env:
+          SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
+          SIGNING_PASSPHRASE: ${{ secrets.MAVEN_SIGNING_PASSPHRASE }}
+          SIGNING_FINGERPRINT: ${{ vars.MAVEN_SIGNING_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          [ -n "$SIGNING_KEY" ] && [ -n "$SIGNING_PASSPHRASE" ] && [[ "$SIGNING_FINGERPRINT" =~ ^[0-9A-F]{40}$ ]] \
+            || { echo "::error::the maven-central environment needs MAVEN_SIGNING_KEY, MAVEN_SIGNING_PASSPHRASE and MAVEN_SIGNING_FINGERPRINT (40 uppercase hexadecimal digits)"; exit 1; }
+          GNUPGHOME=$(mktemp -d "$RUNNER_TEMP/gnupg.XXXXXX")
+          export GNUPGHOME
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          gpg --batch --quiet --import < <(printf '%s\n' "$SIGNING_KEY")
+          cd "$RUNNER_TEMP/handover/files"
+          mapfile -t artifacts < "$RUNNER_TEMP/artifacts.txt"
+          for file in "${artifacts[@]}"; do
+            gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --local-user "$SIGNING_FINGERPRINT!" \
+              --armor --output "$file.asc" --detach-sign "$file" 3< <(printf '%s' "$SIGNING_PASSPHRASE")
+            # VALIDSIG starts with the key that signed and ends with its primary key. They must be the same one: Central
+            # doesn't accept a signature made with a subkey.
+            gpg --batch --status-fd 1 --verify "$file.asc" "$file" 2> /dev/null \
+              | grep -E "^\[GNUPG:\] VALIDSIG $SIGNING_FINGERPRINT .* $SIGNING_FINGERPRINT$" > /dev/null \
+              || { echo "::error::$file.asc isn't signed by the primary key $SIGNING_FINGERPRINT"; exit 1; }
+          done
+          echo "signed ${#artifacts[@]} files"
+
+      # Ends when Central has validated the deployment. Publishing it can't be undone, so that's left to a person, in
+      # the Portal. The upload isn't retried: one that got no answer may still have made a deployment.
+      - name: Upload and wait for the validation
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          POLLS: 120
+          POLL_SECONDS: 15
+        run: |
+          set -euo pipefail
+          [ -n "$CENTRAL_USERNAME" ] && [ -n "$CENTRAL_PASSWORD" ] \
+            || { echo "::error::the maven-central environment needs MAVEN_CENTRAL_USERNAME and MAVEN_CENTRAL_PASSWORD"; exit 1; }
+          deployment="${GITHUB_REPOSITORY##*/}-$VERSION"
+          bundle="$RUNNER_TEMP/$deployment.zip"
+          cd "$RUNNER_TEMP/handover/files"
+          while read -r file; do printf '%s\n' "$file" "$file".{asc,md5,sha1,sha256,sha512}; done < "$RUNNER_TEMP/artifacts.txt" \
+            | zip -q -X "$bundle" -@
+          auth="$RUNNER_TEMP/central-auth-header"
+          (umask 077; printf 'Authorization: Bearer %s\n' "$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 | tr -d '\n')" > "$auth")
+          trap 'rm -f "$auth"' EXIT
+          answer="$RUNNER_TEMP/central-answer"
+          answered() { tr -d '\r\n' < "$answer" | head -c 4000; }
+
+          status=$(curl -sS --max-time 900 -o "$answer" -w '%{http_code}' -H @"$auth" -F "bundle=@$bundle;type=application/octet-stream" \
+            "$CENTRAL/upload?name=$deployment&publishingType=USER_MANAGED") \
+            || { echo "::error::no answer to the upload: look for the deployment $deployment in the Portal before running this again"; exit 1; }
+          [ "$status" = 201 ] || { echo "::error::the upload returned $status: $(answered)"; exit 1; }
+          id=$(tr -d '[:space:]' < "$answer")
+          [[ "$id" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::unexpected deployment id: $(answered)"; exit 1; }
+          echo "### Maven Central deployment $deployment: $id" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          state=unknown
+          for ((poll = 0; poll < POLLS; poll++)); do
+            status=$(curl -sS --max-time 60 -o "$answer" -w '%{http_code}' -X POST -H @"$auth" "$CENTRAL/status?id=$id") || status=none
+            if [ "$status" = 200 ]; then
+              state=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["deploymentState"])' "$answer")
+            else
+              echo "the status request returned $status"
+            fi
+            case "$state" in
+              VALIDATED) echo "Validated. Publish it at https://central.sonatype.com/publishing/deployments" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+              PUBLISHING | PUBLISHED) echo "Already $state." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+              FAILED) echo "::error::Central refused the deployment $id: $(answered)"; exit 1 ;;
+            esac
+            sleep "$POLL_SECONDS"
+          done
+          echo "::error::the deployment $id is still $state: look at it in the Portal before running this again"
+          exit 1
