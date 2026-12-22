@@ -415,7 +415,8 @@ jobs:
           (umask 077; printf 'Authorization: Bearer %s\n' "$token" > "$auth")
           trap 'rm -f "$auth"' EXIT
           answer="$RUNNER_TEMP/central-answer"
-          answered() { tr -d '\r\n' < "$answer" | head -c 4000; }
+          # Without the token before cutting: the mask wouldn't know a part of it.
+          answered() { local text; text=$(tr -d '\r\n' < "$answer"); text=${text//"$token"/***}; printf '%s' "${text:0:4000}"; }
           look_first="look for the deployment $deployment in the Portal before running this again"
 
           status=$(curl -sS --max-time 900 -o "$answer" -w '%{http_code}' -H @"$auth" -F "bundle=@$bundle;type=application/octet-stream" \

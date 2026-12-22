@@ -24,8 +24,8 @@ import java.util.zip.ZipInputStream
 
 /**
  * Runs the shell of the reusable publishing workflow's `central` job, step by step, on a made-up hand-over: with a key
- * made for the test, and against a stand-in for Maven Central's API. It needs bash 4 or later, gpg, zip, curl and
- * python3, like the job: a missing one fails the test.
+ * made for the test, and against a stand-in for Maven Central's API. It needs bash 4 or later, gpg, zip, curl, python3
+ * and the `*sum` tools, like the job: a missing one fails the test.
  */
 class PublishingWorkflowCentralTest {
     private data class Request(val method: String, val target: String, val authorization: String?, val body: ByteArray)
@@ -94,17 +94,16 @@ class PublishingWorkflowCentralTest {
             "POST /status?id=$DEPLOYMENT",
             "POST /status?id=$DEPLOYMENT",
         )
-        val token = Base64.getEncoder().encodeToString("$USERNAME:$PASSWORD".toByteArray())
-        assertThat(requests.map(Request::authorization)).containsOnly("Bearer $token")
+        assertThat(requests.map(Request::authorization)).containsOnly("Bearer $TOKEN")
         val expected = SUFFIXES.flatMap { suffix ->
             listOf("", ".asc", ".md5", ".sha1", ".sha256", ".sha512").map { "$DIRECTORY/sample-1.2.3$suffix$it" }
         }
         assertThat(bundledFiles()).containsExactlyInAnyOrderElementsOf(expected)
         assertThat(summary.readText()).contains(DEPLOYMENT, "Publish it at")
         // GitHub reads that line instead of logging it, and hides the token from then on.
-        assertThat(uploaded.output).startsWith("::add-mask::$token\n")
+        assertThat(uploaded.output).startsWith("::add-mask::$TOKEN\n")
         val logged = signed.output + uploaded.output.substringAfter("\n") + summary.readText()
-        assertThat(logged).doesNotContain(PASSPHRASE, PASSWORD, token)
+        assertThat(logged).doesNotContain(PASSPHRASE, PASSWORD, TOKEN)
         assertThat(runnerTemp.list()).noneMatch { it.startsWith("gnupg.") || it == "central-auth-header" }
     }
 
@@ -132,12 +131,12 @@ class PublishingWorkflowCentralTest {
     @Test
     fun doesNotRepeatAnUploadThatFailed() {
         uploadStatus = 502
-        uploadAnswer = "bad gateway"
+        uploadAnswer = "bad gateway for $TOKEN"
         check()
         sign()
 
         assertThat(upload()).returns(1, Outcome::exit)
-            .extracting(Outcome::output).asString().contains("the upload returned 502, bad gateway: $LOOK_FIRST")
+            .extracting(Outcome::output).asString().contains("the upload returned 502, bad gateway for ***: $LOOK_FIRST")
         assertThat(requests).hasSize(1)
     }
 
@@ -296,6 +295,7 @@ class PublishingWorkflowCentralTest {
         const val DEPLOYMENT = "28570f16-da32-4c14-bd2e-c1acc0782365"
         const val USERNAME = "portal-user"
         const val PASSWORD = "portal-password"
+        val TOKEN: String = Base64.getEncoder().encodeToString("$USERNAME:$PASSWORD".toByteArray())
         const val PASSPHRASE = "a passphrase for tests"
         const val POLLS = 3
         val SUFFIXES = listOf(".jar", "-sources.jar", "-javadoc.jar", ".pom", ".module")

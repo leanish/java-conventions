@@ -446,7 +446,8 @@ It:
     `concurrency` so one publish runs at a time, and its build declares a `Staging` Maven repository at
     `build/publication-staging`. Call it pinned by full commit SHA:
     `uses: leanish/java-conventions/.github/workflows/publishing-github-packages.yml@<sha>`.
-  - A green run means the files are on the registry; it doesn't resolve them from a consumer.
+  - A green run means the files are on GitHub Packages and, with `maven-central`, validated and waiting to be published
+    there; it doesn't resolve them from a consumer.
   - With `maven-central: true`, a release also goes to Maven Central. The `central` job takes the same files as
     `publish`, signs them, uploads them as one deployment and waits until Central has validated it. A person then
     publishes it from the [Portal](https://central.sonatype.com/publishing/deployments), which can't be undone. The job
