@@ -20,8 +20,9 @@
 
 ### Build and verification
 - The tests no longer inherit `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and `GIT_INDEX_FILE`, which could point their
-  git commands at another repository.
-- Upgraded the Gradle wrapper from `9.9.1` to `9.9.4`.
+  git commands at another repository or index.
+- Upgraded the Gradle wrapper from `9.9.1` to `9.9.4`, and `gradle/actions` from `6.4.1` to `6.5.0`, also in the reusable
+  publishing workflow.
 
 ## 0.7.0
 
