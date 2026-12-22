@@ -350,11 +350,10 @@ When enabled, the plugin:
   - repository and SCM use `https://github.com/<githubOwner>/<rootProject.name>` when owner is resolvable
   - POM `name` uses `project.name`
   - POM `description` uses `project.description` (or falls back to `project.name`)
-- Adds GitHub Packages (`GitHubPackages`) publishing repository only when:
+- Adds GitHub Packages (`GitHubPackages`, at `https://maven.pkg.github.com/<githubOwner>/<rootProject.name>`)
+  publishing repository only when:
   - `leanish.conventions.publishing.githubPackages.enabled=true` (default), and
   - owner is resolvable.
-
-  It's `https://maven.pkg.github.com/<githubOwner>/<rootProject.name>`.
 
 ### Overriding publishing
 Two supported patterns:
@@ -368,6 +367,8 @@ Two supported patterns:
      `repositories.withType<MavenArtifactRepository>().matching { it.name == "GitHubPackages" }.configureEach { ... }`.
      Override the POM URL or SCM there with `.set(...)`: a `.convention(...)` from the build script is replaced by the
      owner-derived one, which is applied later.
+   - A subproject with a GitHub repository of its own needs both: the POM's `url` and `scm`, and the `url` of
+     `GitHubPackages`.
    - Do not use `create<MavenPublication>("mavenJava")` when conventions are enabled, because `mavenJava` already exists.
 
 2. Fully replace plugin publishing behavior.

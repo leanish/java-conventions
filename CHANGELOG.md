@@ -14,7 +14,8 @@
 ### Fixed
 - In a multi-project build, a subproject's POM URL and SCM and its `GitHubPackages` repository used the subproject's name
   as the GitHub repository (`github.com/acme/sample-core`), which usually doesn't exist. They now use the root project's
-  name. A build whose subprojects do have a repository each needs to set them (README, "Overriding publishing").
+  name. **If a subproject does have a repository of its own, set all three in its build script** (README, "Overriding
+  publishing"): otherwise it now publishes to the root project's GitHub Packages.
 - The plugin's own POMs name its GitHub repository, so tools that read them can find the release notes.
 
 ### Build and verification
