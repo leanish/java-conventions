@@ -188,8 +188,16 @@ val runtimeLauncher = project.extensions.getByType<JavaToolchainService>().launc
 }
 
 tasks.withType<Test>().configureEach {
-    // Git exports these to its hooks. The tests run git on repositories of their own, which these would override.
-    listOf("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE").forEach(environment::remove)
+    // The tests run git on repositories of their own. These, which Git exports to its hooks or a shell may have set, would
+    // point it at another repository, index or object store.
+    listOf(
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_COMMON_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    ).forEach(environment::remove)
     useJUnitPlatform()
     // Keep test Java version aligned with legacy workflow matrix checks.
     javaLauncher.set(runtimeLauncher)

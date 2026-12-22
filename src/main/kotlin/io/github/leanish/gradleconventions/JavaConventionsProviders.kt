@@ -77,8 +77,7 @@ internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
             // Gradle Provider<T> does not support nullable T; blank means "owner unresolved".
             ?: ""
     }
-    // One repository holds every project of the build.
-    val publishingGithubRepository = providers.provider { rootProject.name }
+    val publishingGithubRepository = providers.provider { name }
     val publishingPomName = providers.provider { name }
     val publishingPomDescription = providers.provider { description?.takeIf(String::isNotBlank) ?: name }
     val nullAwayAnnotatedPackages = providers.provider {

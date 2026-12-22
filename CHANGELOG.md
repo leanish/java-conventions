@@ -12,15 +12,12 @@
   floor.
 
 ### Fixed
-- In a multi-project build, a subproject's POM URL and SCM and its `GitHubPackages` repository used the subproject's name
-  as the GitHub repository (`github.com/acme/sample-core`), which usually doesn't exist. They now use the root project's
-  name. **If a subproject does have a repository of its own, set all three in its build script** (README, "Overriding
-  publishing"): otherwise it now publishes to the root project's GitHub Packages.
 - The plugin's own POMs name its GitHub repository, so tools that read them can find the release notes.
 
 ### Build and verification
-- The tests no longer inherit `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and `GIT_INDEX_FILE`, which could point their
-  git commands at another repository or index.
+- The tests no longer inherit the environment variables that could point their git commands at another repository, index
+  or object store (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` and
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES`).
 - Upgraded the Gradle wrapper from `9.9.1` to `9.9.4`, and `gradle/actions` from `6.4.1` to `6.5.0`, also in the reusable
   publishing workflow.
 
