@@ -2,6 +2,12 @@
 
 ## 0.7.2
 
+### Added
+- The reusable publishing workflow can also send a release to Maven Central, with `maven-central: true`: it signs the
+  files it built, uploads them as one deployment and waits until Maven Central has validated it. A person publishes it
+  from Maven Central's portal. It needs a `maven-central` environment in the calling repository (README, "Plugin project
+  CI").
+
 ## 0.7.1
 
 ### Changed
