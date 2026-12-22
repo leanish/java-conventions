@@ -3,6 +3,44 @@
 One section per release: its candidates, what each reviewer added, the rough cost per model, and the evidence of the
 real runs. Known limitations are in [coverage-gaps.md](coverage-gaps.md).
 
+## 0.7.1 (2026-12-22)
+
+Released from `v0.7.1-rc.1` (1a7eb6a) as `v0.7.1` (8318ee7), compared with the deployed `v0.7.0`. Published to the
+Gradle Plugin Portal and, from the tag, to GitHub Packages.
+
+### Candidates
+
+- **rc.1** (1a7eb6a): newer injected tools and Gradle, the repository in the plugin's own POMs, and tests isolated from
+  git's repository variables.
+
+### Reviews per candidate
+
+rc.1:
+
+- Three Haiku reviewers (claims, checklist, gap-hunter): no blocker.
+- Sol, unprimed: four findings it first marked blocking, none blocking after settling. Two are changes in the upgraded
+  tools that reach only uncommon builds: the order of Error Prone's blanket flags and PIT's Unix socket. Building real
+  consumers with both versions showed that the conventions' own NullAway check keeps failing builds as before. Another
+  asked for the CommonMark consumer tests back, and was withdrawn: Error Prone now brings that pair of versions itself.
+  The last corrected two sentences in 0.7.0's known limitations.
+- Astra, last review: no blocker. It found that mixing a property with a raw argument also triggers the flag-order
+  change, and that Error Prone removed public methods that custom checkers may use. Both are in the release's notes.
+
+### Rough cost
+
+- Haiku: about 134K tokens (three reviewers).
+- Sol, high effort: about 7.3M input tokens (unprimed review and two rounds of settling), 97% cached.
+- Astra, medium effort: about 3.1M input tokens, mostly cached.
+
+### Real runs
+
+- `./gradlew check publishToMavenLocal` on the release branch, and the full CI on the candidate and the release PR.
+- `check` in four adopters on the candidate, from Maven local. Three passed as they were. The fourth needed one line
+  changed for NullAway 0.14.4, which now reports unboxing a `Map.get`.
+- PIT in two of them: 98% in one, and 99% or 100% in the other's modules.
+- The "Publishing GitHub Packages" run from `v0.7.1` (Actions run 50994869339) passed all its jobs.
+- After publishing, `clean check` in the four adopters with the plugin from the Portal, by id and version.
+
 ## 0.7.0 (2026-11-19)
 
 Released from `v0.7.0-rc.2` (8fd0248) as `v0.7.0` (06c2534), compared with the deployed `v0.6.5`. Published to GitHub
