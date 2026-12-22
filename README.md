@@ -149,7 +149,7 @@ Wrapper plugins can import these names directly from
 - The plugin fails fast only when the property is blank or when it cannot infer any Java package.
 
 Publishing repository/name/description conventions are derived from project metadata and are not configurable properties:
-- GitHub repository defaults to `project.name`
+- GitHub repository is the root project's name, for every project of a multi-project build
 - POM name defaults to `project.name`
 - POM description defaults to `project.description` (or `project.name` when missing)
 
@@ -347,12 +347,14 @@ When enabled, the plugin:
 - Applies `maven-publish`.
 - Creates/configures `mavenJava` publication from the Java component.
 - Configures POM defaults from project metadata:
-  - repository and SCM use `https://github.com/<githubOwner>/<project.name>` when owner is resolvable
+  - repository and SCM use `https://github.com/<githubOwner>/<rootProject.name>` when owner is resolvable
   - POM `name` uses `project.name`
   - POM `description` uses `project.description` (or falls back to `project.name`)
 - Adds GitHub Packages (`GitHubPackages`) publishing repository only when:
   - `leanish.conventions.publishing.githubPackages.enabled=true` (default), and
   - owner is resolvable.
+
+  It's `https://maven.pkg.github.com/<githubOwner>/<rootProject.name>`.
 
 ### Overriding publishing
 Two supported patterns:

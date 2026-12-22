@@ -188,6 +188,8 @@ val runtimeLauncher = project.extensions.getByType<JavaToolchainService>().launc
 }
 
 tasks.withType<Test>().configureEach {
+    // Git exports these to its hooks. The tests run git on repositories of their own, which these would override.
+    listOf("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE").forEach(environment::remove)
     useJUnitPlatform()
     // Keep test Java version aligned with legacy workflow matrix checks.
     javaLauncher.set(runtimeLauncher)
@@ -280,6 +282,17 @@ gradlePlugin {
 }
 
 publishing {
+    // Where the plugin's POMs say it comes from; tools that look for release notes read it there.
+    publications.withType<MavenPublication>().configureEach {
+        pom {
+            url = "https://github.com/leanish/java-conventions"
+            scm {
+                url = "https://github.com/leanish/java-conventions"
+                connection = "scm:git:https://github.com/leanish/java-conventions.git"
+                developerConnection = "scm:git:ssh://git@github.com/leanish/java-conventions.git"
+            }
+        }
+    }
     repositories {
         // The publishing workflow's prepare job stages the publications here; its publish job uploads exactly these files.
         maven {

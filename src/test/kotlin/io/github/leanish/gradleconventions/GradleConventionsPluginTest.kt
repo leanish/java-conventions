@@ -1257,6 +1257,47 @@ class GradleConventionsPluginTest {
     }
 
     @Test
+    fun aSubprojectPublishesUnderTheRootProjectsRepository() {
+        val projectDir = tempDir.resolve("publishing-multi-project").toFile()
+        writeFile(
+            projectDir,
+            "gradle.properties",
+            "leanish.conventions.basePackage=io.github.leanish\nleanish.conventions.publishing.githubOwner=acme\n",
+        )
+        writeFile(projectDir, "settings.gradle.kts", "rootProject.name = \"sample\"\ninclude(\"sample-core\")")
+        writeFile(
+            projectDir,
+            "sample-core/build.gradle.kts",
+            """
+            plugins {
+                id("io.github.leanish.java-conventions")
+            }
+
+            version = "1.0.0"
+
+            publishing.repositories.named("GitHubPackages", MavenArtifactRepository::class.java) {
+                println("GitHubPackages URL: " + url)
+            }
+            """.trimIndent(),
+        )
+
+        val result = GradleRunner.create()
+            .withProjectDir(projectDir)
+            .withArguments(":sample-core:generatePomFileForMavenJavaPublication")
+            .withEnvironment(environmentWithoutConventionsOverrides(emptyMap()))
+            .withPluginClasspath()
+            .build()
+
+        val pom = projectDir.resolve("sample-core/build/publications/mavenJava/pom-default.xml").readText()
+        assertThat(projectUrl(pom)).isEqualTo("https://github.com/acme/sample")
+        assertThat(pom)
+            .contains("<name>sample-core</name>")
+            .contains("<connection>scm:git:https://github.com/acme/sample.git</connection>")
+            .contains("<developerConnection>scm:git:ssh://git@github.com/acme/sample.git</developerConnection>")
+        assertThat(result.output).contains("GitHubPackages URL: https://maven.pkg.github.com/acme/sample\n")
+    }
+
+    @Test
     fun publishingGithubOwnerEnvironmentOverridesProperty() {
         val projectDir = tempDir.resolve("publishing-owner-env-precedence").toFile()
         projectDir.mkdirs()

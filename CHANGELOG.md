@@ -2,6 +2,26 @@
 
 ## 0.7.1
 
+### Changed
+- Upgraded the tools injected into consumer builds: Checkstyle from `14.4.0` to `14.5.0`, Error Prone
+  (`error_prone_core` and `error_prone_annotations`) from `2.52.0` to `2.54.0`, NullAway from `0.14.3` to `0.14.4`, PIT
+  from `1.30.2` to `1.31.0`, and the Spotless Gradle plugin from `8.11.0` to `8.12.0`. Builds that passed on 0.7.0 may
+  get new Checkstyle, Error Prone or NullAway findings, or different mutation results.
+- The plugin no longer declares `commonmark-ext-gfm-tables` on consumers' Error Prone classpath: Error Prone `2.54.0`
+  brings commonmark `0.33.0` itself, above the `0.31.0` floor. A build that forces an older Error Prone needs its own
+  floor.
+
+### Fixed
+- In a multi-project build, a subproject's POM URL and SCM and its `GitHubPackages` repository used the subproject's name
+  as the GitHub repository (`github.com/acme/sample-core`), which usually doesn't exist. They now use the root project's
+  name. A build whose subprojects do have a repository each needs to set them (README, "Overriding publishing").
+- The plugin's own POMs name its GitHub repository, so tools that read them can find the release notes.
+
+### Build and verification
+- The tests no longer inherit `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and `GIT_INDEX_FILE`, which could point their
+  git commands at another repository.
+- Upgraded the Gradle wrapper from `9.9.1` to `9.9.4`.
+
 ## 0.7.0
 
 ### Upgrading from 0.6.x
