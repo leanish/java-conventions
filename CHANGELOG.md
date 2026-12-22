@@ -3,14 +3,14 @@
 ## 0.7.2
 
 ### Upgrading from 0.7.1
-- In a multi-project build, `publish` now sends every subproject to the root project's GitHub Packages. **If a subproject
-  has a GitHub repository of its own, set its POM's `url` and `scm` and the `url` of `GitHubPackages` in its build script
-  before its first `publish` with this version** (README, "Overriding publishing").
+- In a multi-project build, the `GitHubPackages` repository that the plugin adds to each subproject is now the root
+  project's. **If a subproject has a GitHub repository of its own, set these in its build script before publishing with
+  this version** (README, "Overriding publishing"): its POM's `url`, the `url`, `connection` and `developerConnection` of
+  its `scm`, and the `url` of `GitHubPackages`.
 
 ### Fixed
 - In a multi-project build, a subproject's POM URL and SCM and its `GitHubPackages` repository used the subproject's name
-  as the GitHub repository (`github.com/acme/sample-core`), which usually doesn't exist. They now use the root project's
-  name.
+  as the GitHub repository (`github.com/acme/sample-core`), which may not exist. They now use the root project's name.
 
 ## 0.7.1
 
