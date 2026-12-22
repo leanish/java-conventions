@@ -24,8 +24,8 @@ import java.util.zip.ZipInputStream
 
 /**
  * Runs the shell of the reusable publishing workflow's `central` job, step by step, on a made-up hand-over: with a key
- * made for the test, and against a stand-in for Maven Central's API. It needs bash 4 or later, gpg, zip and curl, like
- * the job: a missing one fails the test.
+ * made for the test, and against a stand-in for Maven Central's API. It needs bash 4 or later, gpg, zip, curl and
+ * python3, like the job: a missing one fails the test.
  */
 class PublishingWorkflowCentralTest {
     private data class Request(val method: String, val target: String, val authorization: String?, val body: ByteArray)
@@ -42,6 +42,8 @@ class PublishingWorkflowCentralTest {
     private val requests = CopyOnWriteArrayList<Request>()
     private val states = ArrayDeque<String>()
     private var uploadStatus = 201
+    private var uploadAnswer = DEPLOYMENT
+    private var unreadableStatus = false
     private val central = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
 
     @BeforeEach
@@ -60,8 +62,8 @@ class PublishingWorkflowCentralTest {
             )
             val isUpload = target.startsWith("/upload")
             val answer = when {
-                isUpload && uploadStatus == 201 -> DEPLOYMENT
-                isUpload -> "refused"
+                isUpload -> uploadAnswer
+                unreadableStatus -> "<html>busy</html>"
                 else -> """{"deploymentId": "$DEPLOYMENT", "deploymentState": "${nextState()}", "errors": {"sample": ["no license"]}}"""
             }.toByteArray()
             exchange.sendResponseHeaders(if (isUpload) uploadStatus else 200, answer.size.toLong())
@@ -99,7 +101,10 @@ class PublishingWorkflowCentralTest {
         }
         assertThat(bundledFiles()).containsExactlyInAnyOrderElementsOf(expected)
         assertThat(summary.readText()).contains(DEPLOYMENT, "Publish it at")
-        assertThat(signed.output + uploaded.output + summary.readText()).doesNotContain(PASSPHRASE, PASSWORD, token)
+        // GitHub reads that line instead of logging it, and hides the token from then on.
+        assertThat(uploaded.output).startsWith("::add-mask::$token\n")
+        val logged = signed.output + uploaded.output.substringAfter("\n") + summary.readText()
+        assertThat(logged).doesNotContain(PASSPHRASE, PASSWORD, token)
         assertThat(runnerTemp.list()).noneMatch { it.startsWith("gnupg.") || it == "central-auth-header" }
     }
 
@@ -126,13 +131,37 @@ class PublishingWorkflowCentralTest {
 
     @Test
     fun doesNotRepeatAnUploadThatFailed() {
-        uploadStatus = 500
+        uploadStatus = 502
+        uploadAnswer = "bad gateway"
         check()
         sign()
 
         assertThat(upload()).returns(1, Outcome::exit)
-            .extracting(Outcome::output).asString().contains("the upload returned 500: refused")
+            .extracting(Outcome::output).asString().contains("the upload returned 502, bad gateway: $LOOK_FIRST")
         assertThat(requests).hasSize(1)
+    }
+
+    @Test
+    fun saysWhereToLookWhenTheDeploymentIdIsUnexpected() {
+        uploadAnswer = "accepted"
+        check()
+        sign()
+
+        assertThat(upload()).returns(1, Outcome::exit)
+            .extracting(Outcome::output).asString().contains("unexpected deployment id, accepted: $LOOK_FIRST")
+        assertThat(requests).hasSize(1)
+    }
+
+    @Test
+    fun namesTheDeploymentWhenItsStatusCannotBeRead() {
+        unreadableStatus = true
+        check()
+        sign()
+
+        assertThat(upload()).returns(1, Outcome::exit)
+            .extracting(Outcome::output).asString()
+            .contains("the status can't be read: <html>busy</html>", "$DEPLOYMENT is still unknown")
+        assertThat(requests).hasSize(1 + POLLS)
     }
 
     @ParameterizedTest(name = "{0} from {1}")
@@ -262,6 +291,7 @@ class PublishingWorkflowCentralTest {
 
     private companion object {
         const val COORDINATE = "io/github/acme/sample"
+        const val LOOK_FIRST = "look for the deployment sample-1.2.3 in the Portal before running this again"
         const val DIRECTORY = "$COORDINATE/1.2.3"
         const val DEPLOYMENT = "28570f16-da32-4c14-bd2e-c1acc0782365"
         const val USERNAME = "portal-user"

@@ -316,9 +316,11 @@ jobs:
     name: Send to Maven Central
     needs: prepare
     # Maven Central takes no SNAPSHOTs, and a release comes only from its tag: any other run stays out of the environment.
-    if: inputs.maven-central && github.event_name == 'workflow_dispatch' && github.ref_type == 'tag'
+    if: >-
+      inputs.maven-central && github.event_name == 'workflow_dispatch' && github.ref_type == 'tag'
+      && !endsWith(github.ref_name, '-SNAPSHOT')
     runs-on: ubuntu-26.04
-    # Above the upload's limit plus every status request's, so the last step can always say how it ended.
+    # Above the upload's limit plus every status request's, so the last step gets to say how it ended.
     timeout-minutes: 75
     environment: maven-central
     # Like publish: no checkout, no Gradle, no cache. Each secret is only in the step that needs it.
@@ -389,7 +391,7 @@ jobs:
           echo "signed ${#artifacts[@]} files"
 
       # Ends when Central has validated the deployment. Publishing it can't be undone, so that's left to a person, in
-      # the Portal. The upload isn't retried: one that got no answer may still have made a deployment.
+      # the Portal. The upload isn't retried: one that failed may still have made a deployment.
       - name: Upload and wait for the validation
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -407,24 +409,29 @@ jobs:
           while read -r file; do printf '%s\n' "$file" "$file".{asc,md5,sha1,sha256,sha512}; done < "$RUNNER_TEMP/artifacts.txt" \
             | zip -q -X "$bundle" -@
           auth="$RUNNER_TEMP/central-auth-header"
-          (umask 077; printf 'Authorization: Bearer %s\n' "$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 | tr -d '\n')" > "$auth")
+          token=$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 | tr -d '\n')
+          # GitHub masks the two secrets, not what's made from them.
+          echo "::add-mask::$token"
+          (umask 077; printf 'Authorization: Bearer %s\n' "$token" > "$auth")
           trap 'rm -f "$auth"' EXIT
           answer="$RUNNER_TEMP/central-answer"
           answered() { tr -d '\r\n' < "$answer" | head -c 4000; }
+          look_first="look for the deployment $deployment in the Portal before running this again"
 
           status=$(curl -sS --max-time 900 -o "$answer" -w '%{http_code}' -H @"$auth" -F "bundle=@$bundle;type=application/octet-stream" \
             "$CENTRAL/upload?name=$deployment&publishingType=USER_MANAGED") \
-            || { echo "::error::no answer to the upload: look for the deployment $deployment in the Portal before running this again"; exit 1; }
-          [ "$status" = 201 ] || { echo "::error::the upload returned $status: $(answered)"; exit 1; }
+            || { echo "::error::no answer to the upload: $look_first"; exit 1; }
+          [ "$status" = 201 ] || { echo "::error::the upload returned $status, $(answered): $look_first"; exit 1; }
           id=$(tr -d '[:space:]' < "$answer")
-          [[ "$id" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::the upload was accepted with an unexpected deployment id, $(answered): look for the deployment $deployment in the Portal before running this again"; exit 1; }
+          [[ "$id" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::the upload was accepted with an unexpected deployment id, $(answered): $look_first"; exit 1; }
           echo "### Maven Central deployment $deployment: $id" | tee -a "$GITHUB_STEP_SUMMARY"
 
           state=unknown
           for ((poll = 0; poll < POLLS; poll++)); do
             status=$(curl -sS --max-time 10 -o "$answer" -w '%{http_code}' -X POST -H @"$auth" "$CENTRAL/status?id=$id") || status=none
             if [ "$status" = 200 ]; then
-              state=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["deploymentState"])' "$answer")
+              state=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["deploymentState"])' "$answer" 2> /dev/null) \
+                || { state=unknown; echo "the status can't be read: $(answered)"; }
             else
               echo "the status request returned $status"
             fi
