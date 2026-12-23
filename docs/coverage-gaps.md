@@ -3,6 +3,25 @@
 Limitations known at each release, with their effect and what avoids them. Newer releases first. How each release was
 reviewed is in [validation.md](validation.md).
 
+## 0.7.1
+
+Found by the 0.7.1 release reviews and accepted. The first three come from the upgraded tools and reach only builds that
+go beyond the conventions' own configuration.
+
+- **The order of Error Prone's blanket flags.** Error Prone 2.54.0 applies severity flags in command-line order. If
+  `-XepAllErrorsAsWarnings` comes before `-XepDisableAllWarnings`, what was reported as a warning can disappear, and a
+  build that relies on `-Werror` can pass. Combining the `allErrorsAsWarnings` property with a raw
+  `-XepDisableAllWarnings` argument does the same. With both as Gradle properties, or with `-XepAllErrorsAsWarnings`
+  last, the result is as before. `-XepDisableAllChecks` with `-XepAllDisabledChecksAsWarnings` changes too, but visibly.
+- **Custom Error Prone checkers.** `ErrorProneOptions` lost six public methods, such as `getSeverityMap()` and
+  `isDisableAllChecks()`. Code compiled against them fails when it calls them.
+- **PIT under a long temporary directory.** PIT 1.31.0 opens a Unix socket under `java.io.tmpdir` and stops with "Unix
+  domain path too long" when that path is too long. A shorter one for the JVM that starts PIT avoids it.
+- **This repository's tests** still inherit `GIT_CONFIG_COUNT` with its keys and values, which can set `core.hooksPath`,
+  and `GIT_NAMESPACE`, for which no effect was found.
+- **Not covered by a test:** the repository in the plugin's POMs, which was checked in the generated files, and the
+  removal of the six git variables from the test workers.
+
 ## 0.7.0
 
 Found by the 0.7.0 release reviews and accepted. Each needs an uncommon setup, or affects only this repository's own
@@ -18,7 +37,7 @@ tests. The defects and doc gaps are candidates for 0.7.1. Deliberate behaviors a
   - A blank `gpr.user` or `gpr.key` placeholder fails configuration, even for `help` or a repository-specific task.
 
   Each case needs consumer configuration beyond the late `group`. An owner known when the plugin is applied (the
-  owner property or environment variable, or `group` set before `plugins { … }`) avoids all three.
+  owner property or environment variable, or `group` set before `plugins { … }`) avoids only the first.
   `leanish.conventions.publishing.githubPackages.enabled=false` avoids only the repository collision and the
   credentials lookup. Removing the blank placeholder avoids the third. Applying `maven-publish` only after
   evaluation, with publishing conventions on, is unverified.
@@ -43,9 +62,9 @@ tests. The defects and doc gaps are candidates for 0.7.1. Deliberate behaviors a
 
 - **Installing from linked worktrees at the same time.** If two linked worktrees with different hook sources install
   at the same instant, the hook and its record can end up disagreeing. The next install then keeps the hook with a
-  warning. A record the installer can't write fails `build`. When the hook's bytes differ from the source, the
-  installer reads the record to decide ownership, and a record with invalid UTF-8 then fails it instead of keeping
-  the hook.
+  warning if its bytes differ from that worktree's source, and takes it as its own if they match. A record the
+  installer can't write fails `build`. When the hook's bytes differ from the source, the installer reads the record to
+  decide ownership, and a record with invalid UTF-8 then fails it instead of keeping the hook.
 - **Hooks that are already identical.** On POSIX filesystems an already-identical hook is chmodded to `0755` on every
   install. That can reset a deliberate mode, or fail in a shared checkout where another user owns the hook.
 - **A hooks directory that resolves outside the repository's git directory** (for example through a symbolic link)
@@ -62,7 +81,7 @@ tests. The defects and doc gaps are candidates for 0.7.1. Deliberate behaviors a
 ### This repository's own build and tests
 
 - Git test fixtures inherit `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` and `GIT_INDEX_FILE`. Running the tests with
-  those variables exported can point fixture commands at another repository.
+  those variables exported can point fixture commands at another repository. Fixed in 0.7.1.
 - A git shim that forwards through `PATH` can make the pre-commit failure-injection test hang. This was seen once
   while preparing 0.7.0 and not reproduced since.
 - `./gradlew check -x test` no longer runs the mirror comparison, which is now a test.

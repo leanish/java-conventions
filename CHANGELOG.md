@@ -1,12 +1,21 @@
 # Changelog
 
-## 0.7.2
+## Unreleased
+
+### Upgrading from 0.7.1
+- The `mavenJava` POM no longer names the MIT license by default. If your project relied on that, declare its license in
+  the build script before publishing with this version, or the POM will name none (see "Maven Publish conventions" in
+  `docs/reference.md`).
+
+### Fixed
+- The conventions added the MIT license to the `mavenJava` POM, whatever the project's real license, and a license the
+  project declared was added next to it. Now the POM has only the licenses the project declares.
 
 ### Added
 - The reusable publishing workflow can also send a release to Maven Central, with `maven-central: true`: it signs the
   files it built, uploads them as one deployment and waits until Maven Central has validated it. A person publishes it
-  from Maven Central's portal. It needs a `maven-central` environment in the calling repository (README, "Plugin project
-  CI").
+  from Maven Central's portal. It needs a `maven-central` environment in the calling repository (see "Plugin project CI"
+  in `docs/reference.md`).
 
 ## 0.7.1
 

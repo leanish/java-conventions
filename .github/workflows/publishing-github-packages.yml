@@ -27,7 +27,7 @@ on:
       maven-central:
         description: >-
           Whether a release also goes to Maven Central, as a deployment that a person publishes from the Portal. The
-          calling repository needs a `maven-central` environment with the key and the token (see the README).
+          calling repository needs a `maven-central` environment with the key and the token (see docs/reference.md).
         type: boolean
         default: false
     # Only `central` uses these. GitHub gives a reusable workflow its caller's environment secrets only when the caller

@@ -24,7 +24,7 @@ This includes:
 - Task behavior that impacts developer workflow (`installGitHooks`, `setupProject`, `build` and `check` dependencies).
 - Tag-based test filtering and coverage behavior (`-DexcludeTags=...`).
 
-If contract behavior changes, update tests and README in the same change.
+If contract behavior changes, update tests, README and `docs/reference.md` in the same change.
 
 ## Compatibility Policy
 
@@ -40,22 +40,24 @@ Current baseline:
 Rules:
 
 - Do not change Gradle/JDK baselines silently.
-- If a baseline changes, update tests, CI, and README in the same PR.
+- If a baseline changes, update tests, CI, README and `docs/reference.md` in the same PR.
 - Keep compatibility statements concrete and versioned.
 
-## Required README Update Checklist
+## Required Documentation Update Checklist
 
-When behavior changes, verify and update `README.md` before merging.
+When behavior changes, check `README.md` (the front page) and `docs/reference.md` (every detail) before merging, and update
+each place the change affects. The named sections are in the reference.
 
 - `What it provides` reflects the real defaults and toggles.
-- All versioned snippets use the new plugin version.
+- All versioned snippets, in both files, name the latest published version. Only the release PR moves them (`DocumentedVersionTest`
+  compares them with the newest release in `CHANGELOG.md`).
 - `Convention properties` includes every supported property and default.
 - Publishing section matches actual repositories, credentials, and defaults.
 - Coverage/test behavior reflects real `excludeTags` and verification rules.
-- Spotless, Checkstyle, and Error Prone sections match real configuration.
+- Spotless, Checkstyle, and Error Prone details match real configuration, wherever they appear.
 - Notes capture important side effects and opt-out paths.
 
-If no README change is needed, explicitly confirm why in the PR description.
+If no documentation change is needed, explicitly confirm why in the PR description.
 
 ## Test Expectations
 
@@ -80,8 +82,11 @@ For each release:
 
 - Before the release PR, make sure `CHANGELOG.md` lists the `gradle/libs.versions.toml` changes since the last tag
   (dependency-update PRs don't add entries), with migration notes where a bump changes what consumers see.
-- Drop `-SNAPSHOT` from `version` in `build.gradle.kts`: that is all the release PR changes (the README and the
-  CHANGELOG already name the version).
+- Before tagging the first candidate, compare `README.md` and `docs/reference.md` with what changed since the previous
+  release, and fix them in their own PR. Repeat it for what a later candidate changes.
+- The release PR changes only the version: drop `-SNAPSHOT` from `version` in `build.gradle.kts`, turn the CHANGELOG's
+  `## Unreleased` into `## X.Y.Z - YYYY-MM-DD`, and move the versioned snippets in the README and `docs/reference.md` to `X.Y.Z`,
+  the version about to be published.
 - Run `./gradlew check`.
 - Run `./gradlew publishToMavenLocal` and smoke-test consumption by plugin id + version.
 - Publish with `./gradlew publishPlugins` from the release PR's merge commit (with required credentials configured).
@@ -89,11 +94,11 @@ For each release:
 - Dispatch "Publishing GitHub Packages" from the tag (`gh workflow run publishing-github.yml --ref vX.Y.Z`). A release
   publishes only from its own tag, so the tag must exist first; release-candidate tags can't be published (their
   version is a `-SNAPSHOT`).
-- Ensure the published behavior matches README and tests at release commit.
+- Ensure the published behavior matches README, `docs/reference.md` and tests at release commit.
 - Right after publishing, open a PR that only starts the next development version: `version` becomes
-  `X.Y.(Z+1)-SNAPSHOT`, and the README examples and a new CHANGELOG heading move to `X.Y.(Z+1)` with it. `main` always
-  carries the next `-SNAPSHOT`, and other PRs never change `version` or the documented version (the release can still
-  pick a higher number if a feature or breaking change lands first; then its PR renames them too).
+  `X.Y.(Z+1)-SNAPSHOT`, and the CHANGELOG gets a new `## Unreleased` heading. The README and `docs/reference.md` keep naming the
+  published version. `main` always carries the next `-SNAPSHOT`, and other PRs never change `version` or the documented
+  version (the release can still pick a higher number if a feature or breaking change lands first).
 
 ## Change Style
 
