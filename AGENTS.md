@@ -55,7 +55,7 @@ each place the change affects. The named sections are in the reference.
 - Publishing section matches actual repositories, credentials, and defaults.
 - Coverage/test behavior reflects real `excludeTags` and verification rules.
 - Spotless, Checkstyle, and Error Prone details match real configuration, wherever they appear.
-- Notes capture important side effects and opt-out paths.
+- Side effects and opt-out paths are documented where they apply, the `Git hook` section included.
 
 If no documentation change is needed, explicitly confirm why in the PR description.
 

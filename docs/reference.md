@@ -1,47 +1,29 @@
 # java-conventions reference
 
-The [README](../README.md) says what it does and how to start. This page has the details.
-
-Shared Gradle conventions for JDK-based projects.
+What the plugin sets up, and how to change it. New here? Start with the [README](../README.md).
 
 ## What it provides
-- Applies common plugins: `java`, `checkstyle`, `jacoco`, `spotless`, `errorprone`, and `pitest` (unless disabled).
-- Configures Java toolchain, runtime launcher, and bytecode level (defaults to JDK 25 from any available vendor).
-- The plugin itself targets Kotlin/JVM 17.
-- Adds `mavenCentral()` by default and can optionally add `mavenLocal()` (both configurable).
-- Sets Checkstyle tool version and uses the root project's `config/checkstyle` files when provided (bundled defaults
-  otherwise); every project that applies the plugin shares them.
-- Sets JaCoCo tool version and enforces instruction coverage.
-- Configures PIT mutation testing (`pitest` task, 95 % mutation threshold) for the resolved base package; it is not part of `check`.
-- Configures Spotless for basic Java formatting (unused imports, import order, trailing whitespace, newline at EOF).
-- Applies Spotless license header conventions when `LICENSE_HEADER` exists in the project root.
-- Adds common compile/test dependencies (Lombok, JSpecify, JetBrains annotations, Error Prone/NullAway, JUnit Jupiter, AssertJ).
-- Configures all `Test` tasks to use JUnit Platform and adds JUnit Platform launcher as `testRuntimeOnly`.
-- Enables `sourcesJar` and `javadocJar` generation.
-- Adds `maven-publish` conventions by default (`mavenJava` publication + optional GitHub Packages repository).
-- Resolves `leanish.conventions.basePackage` from project config or infers it from `src/main/java` package declarations.
-- Adds root-only helper tasks (`installGitHooks`, `setupProject`) and makes `build` depend on `installGitHooks`.
-- Makes `check` depend on every `JacocoCoverageVerification` task.
-- Declares configuration cache support on the Gradle Plugin Portal (isolated projects are not declared).
 
-## How to use
-Released versions are on the [Gradle Plugin Portal](https://plugins.gradle.org/plugin/io.github.leanish.java-conventions). The
-examples below use the latest one.
+| Area | Default | More |
+| --- | --- | --- |
+| Java | Toolchain and bytecode 25, any vendor | [JDK toolchain](#jdk-toolchain) |
+| Repositories | `mavenCentral()`; `mavenLocal()` is optional | [Properties](#convention-properties) |
+| Null safety and bugs | Error Prone on every Java compile task but `compileTestJava`; NullAway on your [base package](#base-package) | [Error Prone](#error-prone) |
+| Style | Checkstyle, where one warning fails the build, and Spotless | [Checkstyle and formatting](#checkstyle-and-formatting) |
+| Tests | JUnit Jupiter and AssertJ on the JUnit Platform, for every `Test` task | [Dependencies](#dependency-conventions) |
+| Coverage | `check` needs 85 % of instructions covered | [Coverage](#coverage-behavior) |
+| Mutation testing | `pitest` needs a score of 95 %; `check` doesn't run it | [Mutation testing](#mutation-testing) |
+| Artifacts | Main, sources and Javadoc jars | [Publishing](#maven-publish-conventions) |
+| Publishing | A `mavenJava` publication, and GitHub Packages when the owner is known | [Publishing](#maven-publish-conventions) |
+| Git | A pre-commit hook, installed by the root project's `build` | [Git hook](#git-hook) |
 
-The plugin adds `mavenCentral()` by default to every project where it is applied.
-The canonical plugin id is `io.github.leanish.java-conventions`.
+Gradle itself must run on JDK 17 or newer. The configuration cache is supported; isolated projects aren't declared as supported.
 
-### Single-project build
-`build.gradle.kts`:
+The exact version of every injected tool and dependency is in [`gradle/libs.versions.toml`](../gradle/libs.versions.toml). For a release, read that file at its tag.
 
-```kotlin
-plugins {
-    id("io.github.leanish.java-conventions") version "0.7.1"
-}
-```
+## Multi-project build
 
-### Multi-project build
-`settings.gradle.kts`:
+Declare the version once, in `settings.gradle.kts`:
 
 ```kotlin
 pluginManagement {
@@ -55,7 +37,7 @@ pluginManagement {
 }
 ```
 
-Apply it in each `build.gradle.kts`:
+Then apply it, without a version, in the `build.gradle.kts` of each Java project:
 
 ```kotlin
 plugins {
@@ -63,120 +45,38 @@ plugins {
 }
 ```
 
-### Local development before release
-If the plugin version is not published to the Gradle Plugin Portal yet:
-
-1. Publish this plugin locally:
-   ```bash
-   ./gradlew publishToMavenLocal
-   ```
-   This publishes the `version` from `build.gradle.kts`; request that exact version from the consumer.
-2. Ensure consumer `settings.gradle(.kts)` has `mavenLocal()` in `pluginManagement.repositories` (before remote repositories) while testing local builds, for example:
-   ```kotlin
-   pluginManagement {
-       repositories {
-           mavenLocal()
-           gradlePluginPortal()
-           mavenCentral()
-       }
-   }
-   ```
-3. Do not use `pluginManagement { includeBuild("../java-conventions") }`; consume by plugin id + version.
-4. When you switch back to a released version, remove `mavenLocal()` (or move it after remote repositories) to avoid resolving stale local artifacts.
-
-If you want root-only tasks (`installGitHooks`, `setupProject`) in a multi-project build, apply the plugin in the root project too,
-with the version that `pluginManagement` sets:
-
-```kotlin
-plugins {
-    id("io.github.leanish.java-conventions")
-}
-```
-
-A root project without `src/main/java` can't infer a base package, so `build` fails when it configures `compileJava`
-there. Set `leanish.conventions.basePackage` for it. In the root `gradle.properties` the value reaches every subproject
-too, so use it there only when every project's packages lie under that package (for example `com.acme` for
-`com.acme.app` and `com.acme.lib`): NullAway's annotated packages and PIT's `<package>.*` targets include
-subpackages. When the projects have unrelated packages, a shared value would point NullAway and PIT at the wrong code:
-don't invent a common prefix just to make the root configure. Set the property in each project's own
-`gradle.properties` instead (the root's included); a project's own file takes precedence over the root's.
+Apply it in the root too if you want the [Git hook](#git-hook). A root without Java code can't detect its base package, so [set one](#base-package).
 
 ## Convention properties
-Configure behavior through `gradle.properties` (or `-P...`):
 
-```properties
-# Repository conventions
-leanish.conventions.repositories.mavenLocal.enabled=false
-leanish.conventions.repositories.mavenCentral.enabled=true
+Set them in `gradle.properties` or with `-P`. An environment variable, when set, wins over both.
 
-# Publishing conventions
-leanish.conventions.publishing.enabled=true
-leanish.conventions.publishing.githubPackages.enabled=true
-leanish.conventions.publishing.githubOwner=acme
-leanish.conventions.publishing.developer.id=acme
-leanish.conventions.publishing.developer.name=Acme Team
-leanish.conventions.publishing.developer.url=https://github.com/acme
+| Property, after `leanish.conventions.` | Default | Environment variable, after `JAVA_CONVENTIONS_` |
+| --- | --- | --- |
+| `basePackage` | detected | `BASE_PACKAGE` |
+| `pitest.enabled` | `true` | `PITEST_ENABLED` |
+| `repositories.mavenCentral.enabled` | `true` | `MAVEN_CENTRAL_ENABLED` |
+| `repositories.mavenLocal.enabled` | `false` | `MAVEN_LOCAL_ENABLED` |
+| `publishing.enabled` | `true` | `PUBLISHING_ENABLED` |
+| `publishing.githubPackages.enabled` | `true` | `PUBLISHING_GITHUB_PACKAGES_ENABLED` |
+| `publishing.githubOwner` | [inferred](#owner-and-developer) | `PUBLISHING_GITHUB_OWNER` |
+| `publishing.developer.id` | the owner | `PUBLISHING_DEVELOPER_ID` |
+| `publishing.developer.name` | the owner | `PUBLISHING_DEVELOPER_NAME` |
+| `publishing.developer.url` | `https://github.com/<owner>` | `PUBLISHING_DEVELOPER_URL` |
 
-# Project conventions (optional override)
-leanish.conventions.basePackage=io.github.leanish
+For example, `leanish.conventions.pitest.enabled=false` and `JAVA_CONVENTIONS_PITEST_ENABLED=false` do the same. A blank value fails the build when it's the one used.
 
-# Mutation testing conventions
-leanish.conventions.pitest.enabled=true
+Writing a plugin on top of this one? Import the names from `io.github.leanish.gradleconventions.ConventionProperties`.
 
-```
+### Base package
 
-Environment variables are also supported, and they override `gradle.properties` / `-P` values:
-- `JAVA_CONVENTIONS_MAVEN_LOCAL_ENABLED`
-- `JAVA_CONVENTIONS_MAVEN_CENTRAL_ENABLED`
-- `JAVA_CONVENTIONS_PITEST_ENABLED`
-- `JAVA_CONVENTIONS_PUBLISHING_ENABLED`
-- `JAVA_CONVENTIONS_PUBLISHING_GITHUB_PACKAGES_ENABLED`
-- `JAVA_CONVENTIONS_PUBLISHING_GITHUB_OWNER`
-- `JAVA_CONVENTIONS_PUBLISHING_DEVELOPER_ID`
-- `JAVA_CONVENTIONS_PUBLISHING_DEVELOPER_NAME`
-- `JAVA_CONVENTIONS_PUBLISHING_DEVELOPER_URL`
-- `JAVA_CONVENTIONS_BASE_PACKAGE`
-- `GITHUB_REPOSITORY_OWNER` (highest precedence for publishing owner inference)
+NullAway checks this package and its subpackages, and PIT mutates them. To give several, separate them with commas. When it isn't set, each project detects its own from the `package` lines in `src/main/java`, and logs it. Subprojects don't inherit a detected one. If there are none, the build fails.
 
-Wrapper plugins can import these names directly from
-`io.github.leanish.gradleconventions.ConventionProperties` instead of duplicating string literals.
-
-`leanish.conventions.basePackage` is optional:
-- If configured, the plugin uses that value.
-- If missing, the plugin infers it from `src/main/java` package declarations, stores the inferred
-  value in project extra properties, and logs the inference.
-- Each project infers its own value: a subproject doesn't take a parent's inferred value, although extra properties are
-  inherited. A value configured in a parent (`gradle.properties`, `-P`, or an extra property set in its build script)
-  still applies to its subprojects that don't set their own.
-- The plugin fails fast only when the property is blank or when it cannot infer any Java package.
-
-Publishing repository/name/description conventions are derived from project metadata and are not configurable properties:
-- GitHub repository defaults to `project.name`
-- POM name defaults to `project.name`
-- POM description defaults to `project.description` (or `project.name` when missing)
-
-Publishing owner/developer metadata is optional:
-- `leanish.conventions.publishing.githubOwner` resolves owner for GitHub URLs/repository.
-- Owner resolves by `GITHUB_REPOSITORY_OWNER`, then `JAVA_CONVENTIONS_PUBLISHING_GITHUB_OWNER`, then `leanish.conventions.publishing.githubOwner`, then `group` when it matches `io.github.<owner>`.
-- Developer fields (`id`, `name`, `url`) are optional and independent; missing values are inferred from resolved owner when possible (`id=<owner>`, `name=<owner>`, `url=https://github.com/<owner>`), and the `developers` block is emitted only when all three resolve.
-- GitHub Packages credentials resolve by environment first (`GITHUB_ACTOR`, `GITHUB_TOKEN`), then properties (`gpr.user`, `gpr.key`).
-- A blank `GITHUB_ACTOR`, `GITHUB_TOKEN` or `GITHUB_REPOSITORY_OWNER` counts as unset (for example a secret a workflow run
-  can't read), so the next source is used. A blank `JAVA_CONVENTIONS_*` variable or property fails the build when it is
-  the value used: a string setting names the variable or property, a boolean one names the Gradle property.
-
-## Publishing
-- For Gradle Plugin Portal, set `gradle.publish.key` and `gradle.publish.secret` in `~/.gradle/gradle.properties`,
-  or use `GRADLE_PUBLISH_KEY` and `GRADLE_PUBLISH_SECRET`.
-- Publish with `./gradlew publishPlugins`.
-- For local testing, use `./gradlew publishToMavenLocal`.
-- For GitHub Packages publishing of this plugin project:
-  - repository is `https://maven.pkg.github.com/leanish/java-conventions`
-  - credentials resolve by environment first (`GITHUB_ACTOR`, `GITHUB_TOKEN`), then properties (`gpr.user`, `gpr.key`)
-  - publish with `./gradlew publishAllPublicationsToGitHubPackagesRepository`.
+A value in the root's `gradle.properties` reaches every subproject. Do that only when all their packages share it, such as `com.acme` for `com.acme.app` and `com.acme.lib`. Otherwise, give each project, root included, its own `gradle.properties`: it takes precedence over the root's. A made-up common prefix would point NullAway and PIT at the wrong code.
 
 ## Override patterns
-### Override existing values
-Replace defaults with your own:
+
+Your build script runs after the plugin, so it can change the tasks and extensions that the plugin set up. Change a value:
 
 ```kotlin
 tasks.withType<JacocoCoverageVerification>().configureEach {
@@ -190,8 +90,7 @@ tasks.withType<JacocoCoverageVerification>().configureEach {
 }
 ```
 
-### Add to defaults
-Keep defaults and append more:
+Add to the defaults:
 
 ```kotlin
 tasks.withType<JavaCompile>().configureEach {
@@ -201,8 +100,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 ```
 
-### Reset and replace
-Clear defaults, then define your own (google-java-format `1.37.0` needs Gradle running on JDK 21+):
+Or clear them and start again (google-java-format `1.37.0` needs Gradle on JDK 21 or newer):
 
 ```kotlin
 spotless {
@@ -215,18 +113,10 @@ spotless {
 ```
 
 ## JDK toolchain
-- Default JDK version is 25; vendor is `ANY`.
-- To change the vendor without changing the version:
 
-```kotlin
-java {
-    toolchain {
-        vendor.set(JvmVendorSpec.ADOPTIUM)
-    }
-}
-```
+The toolchain compiles, tests and runs your code. It must be JDK 21 or newer, since Checkstyle and Error Prone need it, and configuration fails below that. The bytecode level is a separate setting.
 
-- To change bytecode level:
+To target older Java while compiling with JDK 25, lower only the bytecode:
 
 ```kotlin
 tasks.withType<JavaCompile>().configureEach {
@@ -234,9 +124,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 ```
 
-- The toolchain version and the bytecode level are set separately. To use an older toolchain (JDK 21 is the minimum),
-  lower the bytecode level with it: `options.release` stays at 25, which an older `javac` rejects
-  (`release version 25 not supported`).
+To use an older toolchain, lower both. JDK 21 can't produce Java 25 bytecode, so it fails with `release version 25 not supported` otherwise:
 
 ```kotlin
 java {
@@ -250,68 +138,33 @@ tasks.withType<JavaCompile>().configureEach {
 }
 ```
 
-## Sources and Javadocs artifacts
-- The plugin enables `sourcesJar` and `javadocJar` by default.
-- Consumers can disable them in `build.gradle.kts`:
+For one vendor's JDK, add `vendor.set(JvmVendorSpec.ADOPTIUM)` inside `toolchain`. The plugin doesn't download JDKs: install the one you ask for, or add a toolchain resolver to your build.
 
-```kotlin
-tasks.named("sourcesJar") {
-    enabled = false
-}
+## Error Prone
 
-tasks.named("javadocJar") {
-    enabled = false
-}
-```
+NullAway findings are errors, and they cover the [base package](#base-package). Warnings in generated code are off. Error Prone doesn't run on `compileTestJava`.
 
-- If you also want to omit these artifacts from publications, skip the `sourcesElements` and `javadocElements` variants:
+## Checkstyle and formatting
 
-```kotlin
-components.named<AdhocComponentWithVariants>("java") {
-    withVariantsFromConfiguration(configurations["sourcesElements"]) { skip() }
-    withVariantsFromConfiguration(configurations["javadocElements"]) { skip() }
-}
-```
+**Checkstyle** reads `checkstyle.xml` and `suppressions.xml` from the root project's `config/checkstyle/`, for every subproject. Whichever file is missing comes from the plugin.
+
+The bundled rules reject Jackson 2 imports (`com.fasterxml.jackson.core` and `.databind`) in favor of Jackson 3's `tools.jackson.*`; `com.fasterxml.jackson.annotation` is allowed. To keep Jackson 2, suppress that one rule in `suppressions.xml`: `<suppress id="jacksonTwoImport" files=".*"/>`.
+
+**Spotless** removes unused imports and trailing whitespace, ends files with a newline and sorts imports: static ones first, then `java`, `javax`, `org`, `com` and the rest. That's the order the bundled Checkstyle rules expect, so `./gradlew spotlessApply` fixes it whatever your IDE does. With a `checkstyle.xml` of your own, the plugin doesn't sort imports: add `importOrder(...)` to match it.
+
+**License headers:** if the root project has a `LICENSE_HEADER` file, Spotless puts it at the top of each Java file. No file, no header.
 
 ## Coverage behavior
-- Enforces instruction coverage via `jacocoTestCoverageVerification`.
-- Default minimum is `0.85` unless overridden.
-- Set `-DexcludeTags=integration` (or any other non-blank tags) to skip those tests and disable coverage verification.
-  The same tags are excluded from mutation testing.
-- `jacocoTestCoverageVerification` runs when there is execution data, as JaCoCo does, and also without it when its
-  class directories (`additionalClassDirs` included) contain loose `.class` files. So a project with classes and no
-  tests fails it (0 % coverage; lower the minimum to `0` to accept that), while without execution data a project
-  without loose classes (none, or only JARs given as class input) skips it. Classes with no measurable
-  instructions (interfaces with only abstract methods, for example) pass. The conventions replace the task's run
-  condition: a condition added before them is dropped, one added after them still applies. Other
-  `JacocoCoverageVerification` tasks keep JaCoCo's behavior and skip when they have no execution data.
+
+`check` runs every `JacocoCoverageVerification` task. The minimum is `0.85` of instructions; [lower it](#override-patterns) if you need to.
+
+- **Classes but no tests?** That's 0 %, and it fails. Set the minimum to `0` to accept it. Classes without instructions, such as plain interfaces, pass.
+- **Skipping tagged tests:** `-DexcludeTags=integration` leaves them out of tests and mutation testing, and turns coverage verification off. The mutation threshold still applies.
+- **Run conditions:** `jacocoTestCoverageVerification` runs when there is execution data or there are loose `.class` files. The plugin replaces any condition set before it; one you add later still applies. Other verification tasks skip without execution data, as JaCoCo does by default.
 
 ## Mutation testing
-- Applies `info.solidsoft.pitest` (gradle-pitest-plugin) with PIT and its JUnit 5 plugin, at the versions in
-  [`gradle/libs.versions.toml`](../gradle/libs.versions.toml).
-- `./gradlew pitest` writes HTML and XML reports to `build/reports/pitest` (not timestamped).
-- `targetClasses` and `targetTests` default to `<package>.*` for every package in the resolved `leanish.conventions.basePackage`,
-  so narrowing `targetClasses` keeps running every test under the base package.
-- `threads` defaults to the number of available processors.
-- PIT runs on the same toolchain launcher as `Test` tasks. JVM arguments of `Test` tasks are not copied;
-  set `pitest { jvmArgs = listOf(...) }` when the tests need them.
-- In multi-project builds, every project that applies the plugin gets its own `pitest` task, which by default mutates only that
-  project's classes. Projects without mutable code fail `pitest` (PIT's `failWhenNoMutations`); set
-  `pitest { failWhenNoMutations = false }` there. Cross-project mutation and aggregated reports need extra gradle-pitest-plugin
-  setup (`additionalMutableCodePaths`, the `info.solidsoft.pitest.aggregator` plugin).
-- `mutationThreshold` defaults to `95`: `./gradlew pitest` fails when the mutation score (as PIT rounds it) is below 95 %.
-  Override it per project, or set it to `0` to report without failing. `-DexcludeTags` leaves the threshold active.
-- `pitest` is not wired into `check`, because a run takes noticeably longer than the tests. Run `./gradlew pitest` in a
-  separate CI job; make that job optional for advisory feedback, or required to enforce the threshold.
-- `leanish.conventions.pitest.enabled=false` (or `JAVA_CONVENTIONS_PITEST_ENABLED=false`) skips applying and configuring
-  PIT: no `pitest` task, so a `pitest { }` block in the build script no longer compiles. A project that applies
-  `info.solidsoft.pitest` itself while the switch is off gets the plugin's own defaults.
-- Known warning: gradle-pitest-plugin `1.19.0` calls `Configuration.setVisible(boolean)`, which Gradle 9.1+ deprecates. On
-  Gradle 9.8.0, builds that apply it end with "Deprecated Gradle features were used in this build, making it incompatible
-  with Gradle 10." (`--warning-mode all` shows the call, scheduled for removal in Gradle 11). It is only a warning under the
-  default warning mode, but `--warning-mode fail` turns it into a build failure. The fix is merged upstream
-  ([szpak/gradle-pitest-plugin#398](https://github.com/szpak/gradle-pitest-plugin/pull/398)) and these conventions will move
-  to the first plugin release that includes it. Turning PIT off removes the warning.
+
+`./gradlew pitest` changes your code in small ways and checks that a test fails each time. It fails below a score of 95 % and writes HTML and XML to `build/reports/pitest`. It takes much longer than the tests, so give it its own CI job.
 
 ```kotlin
 pitest {
@@ -320,178 +173,185 @@ pitest {
 }
 ```
 
+- **What it mutates:** `<basePackage>.*`, in the project's own classes. Narrowing `targetClasses` still runs every test under the base package.
+- **A score without a failure:** set `mutationThreshold = 0`.
+- **A project without code to mutate** fails. Set `failWhenNoMutations = false` there.
+- **Processors:** it uses all of them. Set `threads` to use fewer.
+- **JVM arguments** of `Test` tasks aren't copied. Pass them with `jvmArgs = listOf(...)`.
+- **Several projects:** each has its own task and report. Mutating across projects, or one combined report, needs [gradle-pitest-plugin](https://github.com/szpak/gradle-pitest-plugin)'s own setup.
+- **Turning it off:** `leanish.conventions.pitest.enabled=false` removes the task, so delete any `pitest { }` block too.
+- **Known warning:** gradle-pitest-plugin 1.19.0 uses an API that Gradle 9.1 deprecated and Gradle 11 is due to remove. It only fails a build that uses `--warning-mode fail`. The fix is [merged upstream](https://github.com/szpak/gradle-pitest-plugin/pull/398), and we'll adopt the first release that has it.
+
 ## Dependency conventions
-Exact versions of everything the plugin injects or applies (dependencies, Checkstyle, JaCoCo, PIT, and the Spotless,
-Error Prone and PIT Gradle plugins) live in [`gradle/libs.versions.toml`](../gradle/libs.versions.toml); the copy at a
-release tag is what that release uses.
 
-- Adds `org.jspecify:jspecify`, `org.jetbrains:annotations`, and
-  `com.google.errorprone:error_prone_annotations` as `compileOnly` and `testCompileOnly`.
-- Adds `org.projectlombok:lombok` as `compileOnly`, `testCompileOnly`,
-  `annotationProcessor`, and `testAnnotationProcessor`.
-- Sets a Guava `33.8.0-jre` version floor for Checkstyle and Error Prone to fix `CVE-2026-102554` and `GHSA-v5x9-67m3-7m56`.
-  Consumer Checkstyle `toolVersion` overrides remain supported.
-- Adds Error Prone analysis dependencies:
-  - `com.google.errorprone:error_prone_core`
-  - `com.uber.nullaway:nullaway`
+| Added to your build | Where |
+| --- | --- |
+| JSpecify, JetBrains and Error Prone annotations | `compileOnly`, `testCompileOnly` |
+| Lombok | `compileOnly`, `testCompileOnly` and both annotation processors |
+| JUnit Jupiter, AssertJ | `testImplementation` |
+| JUnit Platform launcher | `testRuntimeOnly` |
 
-## JUnit Platform
-- All `Test` tasks call `useJUnitPlatform()`.
-- The plugin adds `org.junit.jupiter:junit-jupiter` and `org.assertj:assertj-core` as `testImplementation`.
-- The plugin adds `org.junit.platform:junit-platform-launcher` as `testRuntimeOnly`.
-- If you need different test execution behavior for specific tasks, override those tasks in your build script.
+None of them becomes a dependency of whoever uses your library. Yours stay as they are.
+
+The plugin asks for Guava 33.8.0-jre or newer for Checkstyle and Error Prone, which fixes `CVE-2026-102554` and `GHSA-v5x9-67m3-7m56`. You can still set your own Checkstyle `toolVersion`.
 
 ## Maven Publish conventions
-Publishing conventions are enabled by default. To disable, set
-`leanish.conventions.publishing.enabled=false`.
 
-When enabled, the plugin:
-- Applies `maven-publish`.
-- Creates/configures `mavenJava` publication from the Java component.
-- Configures POM defaults from project metadata:
-  - repository and SCM use `https://github.com/<githubOwner>/<project.name>` when owner is resolvable
-  - POM `name` uses `project.name`
-  - POM `description` uses `project.description` (or falls back to `project.name`)
-- Adds no license to the POM: that's each project's choice. **Versions up to 0.7.1 do add MIT**, next to any license you
-  declare; to publish under another one with them, replace the [publishing conventions](#overriding-publishing)
-  (pattern 2). With later versions, name yours by adding this after `plugins {}` in the `build.gradle.kts` of each project
-  that publishes:
+The plugin applies `maven-publish` and creates a `mavenJava` publication with your code, sources and Javadoc. `leanish.conventions.publishing.enabled=false` turns all of it off.
 
-  ```kotlin
-  publishing.publications.named<MavenPublication>("mavenJava") {
-      pom {
-          licenses {
-              license {
-                  name = "Apache-2.0"
-                  url = "https://www.apache.org/licenses/LICENSE-2.0"
-              }
-          }
-      }
-  }
-  ```
+| In the POM | Comes from |
+| --- | --- |
+| Name | `project.name` |
+| Description | `project.description`, or else the name |
+| URL and SCM | `https://github.com/<owner>/<project.name>`, when the owner is known |
+| Developer | The [developer properties](#owner-and-developer), when all three have a value |
+| License | You |
 
-  Where the plugin is applied with `apply(plugin = ...)`, for example in a root `subprojects` block, put this right after
-  that call instead: `configure<PublishingExtension> { publications.named<MavenPublication>("mavenJava") { ... } }`.
-- Adds GitHub Packages (`GitHubPackages`) publishing repository only when:
-  - `leanish.conventions.publishing.githubPackages.enabled=true` (default), and
-  - owner is resolvable.
+### License
+
+The plugin doesn't choose a license for you. **Up to 0.7.1 it adds MIT**, even next to the one you declare; to publish under another license with those versions, [replace the publishing conventions](#overriding-publishing). With later versions, add yours after `plugins {}` in each project that publishes:
+
+```kotlin
+publishing.publications.named<MavenPublication>("mavenJava") {
+    pom {
+        licenses {
+            license {
+                name = "Apache-2.0"
+                url = "https://www.apache.org/licenses/LICENSE-2.0"
+            }
+        }
+    }
+}
+```
+
+If you use `apply(plugin = ...)`, for example in a root `subprojects` block, put it right after that call, inside `configure<PublishingExtension> { ... }`, and start it with `publications.named`.
+
+### Owner and developer
+
+The GitHub owner is the first of these that is set: `GITHUB_REPOSITORY_OWNER`, `JAVA_CONVENTIONS_PUBLISHING_GITHUB_OWNER`, `leanish.conventions.publishing.githubOwner`, and the `<owner>` in a `group` such as `io.github.<owner>`.
+
+It fills in any developer field you leave out. With an owner, the plugin also adds a `GitHubPackages` repository, unless `leanish.conventions.publishing.githubPackages.enabled=false`. Its credentials are `GITHUB_ACTOR` and `GITHUB_TOKEN`, or else the properties `gpr.user` and `gpr.key`.
+
+A blank `GITHUB_*` variable counts as not set.
 
 ### Overriding publishing
-Two supported patterns:
 
-1. Keep conventions enabled and reconfigure existing entries.
-   - Reconfigure `mavenJava` with `publications.named("mavenJava", MavenPublication::class.java)`.
-   - Reconfigure `GitHubPackages` with `repositories.named("GitHubPackages", MavenArtifactRepository::class.java)`.
-     When the owner comes only from a `group` set in the build script, the owner-dependent parts (POM URL, developer,
-     SCM and the `GitHubPackages` repository) are added after the project is evaluated, so `named(...)` can't see the
-     repository yet; set the owner explicitly, or use
-     `repositories.withType<MavenArtifactRepository>().matching { it.name == "GitHubPackages" }.configureEach { ... }`.
-     Override the POM URL or SCM there with `.set(...)`: a `.convention(...)` from the build script is replaced by the
-     owner-derived one, which is applied later.
-   - Do not use `create<MavenPublication>("mavenJava")` when conventions are enabled, because `mavenJava` already exists.
+**Adjust it.** `mavenJava` already exists, so use `named`, not `create`. The repository is `repositories.named<MavenArtifactRepository>("GitHubPackages")`.
 
-2. Fully replace plugin publishing behavior.
-   - Set `leanish.conventions.publishing.enabled=false`.
-   - Configure `maven-publish` entirely in the consumer project (`publications { create(...) }`, custom repositories, full POM metadata).
+One catch: when the owner comes only from a `group` set in the build script, the URL, SCM, developer and repository are added after your script runs. So `named("GitHubPackages")` doesn't find it yet. Set the owner property, or write:
 
-## Import order
-With the bundled Checkstyle configuration, Spotless orders imports the way its `ImportOrder` rule expects: static imports
-first, then `java`, `javax`, `org`, `com` and everything else (for example `lombok`), one blank line between groups and
-alphabetical within each. `spotlessApply` (and the pre-commit hook) fixes the order, so the IDE's import layout doesn't
-matter. When the root project has its own `config/checkstyle/checkstyle.xml`, the plugin adds no import-order step; add
-`importOrder(...)` to `spotless { java { } }` to match that config.
+```kotlin
+publishing.repositories.withType<MavenArtifactRepository>()
+    .matching { it.name == "GitHubPackages" }
+    .configureEach { /* ... */ }
+```
 
-## License header conventions
-The plugin applies Spotless Java license headers only when `LICENSE_HEADER` exists in the project root.
+In that case, change the POM's URL or SCM with `.set(...)`, because a `.convention(...)` would be overwritten.
 
-When the file exists, the plugin:
-- Applies Spotless Java license header step.
-- Uses `LICENSE_HEADER` from the project root.
+**Replace it.** Set `leanish.conventions.publishing.enabled=false` and configure `maven-publish` yourself.
 
-When `LICENSE_HEADER` is missing, the plugin skips the header step and logs at `INFO` level.
-There is no separate `leanish.conventions.spotless.licenseHeader.enabled` property; file presence controls behavior.
+### Without sources or Javadoc
 
-## Error Prone
-The conventions plugin applies `net.ltgt.errorprone` and adds Error Prone + NullAway dependencies automatically.
-It:
-- Adds `-XDaddTypeAnnotationsToSymbol=true`.
-- Configures Error Prone with default arguments (including NullAway).
-- Sets NullAway annotated packages from resolved `leanish.conventions.basePackage`.
-- Disables Error Prone for `compileTestJava`.
+Disable the task and leave its variant out of the publication. For sources (for Javadoc, `javadocJar` and `javadocElements`):
 
-> **Runtime requirement:** Error Prone runs as a `javac` annotation processor and requires the **Java compilation toolchain** to be JDK 21 or newer. The default JDK 25 toolchain satisfies this. Overriding the toolchain below JDK 21 (e.g. `java { toolchain { languageVersion.set(JavaLanguageVersion.of(17)) } }`) will cause compilation to fail.
+```kotlin
+tasks.named("sourcesJar") { enabled = false }
 
-> **Fail-fast validation:** The plugin validates the configured Java toolchain during configuration and fails early with a descriptive error when `languageVersion < 21`.
+components.named<AdhocComponentWithVariants>("java") {
+    withVariantsFromConfiguration(configurations["sourcesElements"]) { skip() }
+}
+```
 
-## Notes
-- Checkstyle uses the tool version from [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) (`checkstyle`).
-- Checkstyle uses `config/checkstyle/checkstyle.xml` and `config/checkstyle/suppressions.xml` from the root project when
-  present; subprojects use the root's files, not their own.
-- If either file is missing, the plugin falls back to bundled defaults (`checkstyle.xml` and empty suppressions).
-- The bundled `checkstyle.xml` rejects imports from Jackson 2's `com.fasterxml.jackson.core` and
-  `com.fasterxml.jackson.databind` (use Jackson 3's `tools.jackson.*`; `com.fasterxml.jackson.annotation` stays
-  allowed). A project that still needs them can suppress that rule alone in its `config/checkstyle/suppressions.xml`,
-  for example `<suppress id="jacksonTwoImport" files=".*"/>`.
-- These files are materialized under `build/generated/checkstyle` for Checkstyle only and are not packaged into JARs/publications.
-- **Checkstyle runtime requirement:** Checkstyle 14.x requires the **Java toolchain used by the plugin's runtime launcher** to be JDK 21 or newer. The default toolchain is JDK 25, which satisfies this. If you override the project Java toolchain to a version lower than JDK 21, Checkstyle tasks will fail even when the Gradle daemon itself runs on a newer JDK.
-- The plugin does not add a toolchain resolver; ensure the configured JDK is available locally or add a resolver in the consuming project.
-- Dependencies added by the plugin are additive; your project dependencies remain in effect.
-- The bundled pre-commit hook runs `./gradlew spotlessApply` and `./gradlew checkstyleMain checkstyleTest` on the working copy, then refuses the commit if any staged file differs from its working copy: formatting changed it, or it has unstaged changes. It never stages anything itself: review the changes, `git add` them and commit again. Committing part of a file's changes (partial staging) is therefore refused while the rest is unstaged; stash it first, or use `git commit --no-verify`.
-- `installGitHooks` installs `scripts/git-hooks/pre-commit` if the project has one, else the bundled hook, and keeps a pre-commit hook it didn't install (an installed hook edited locally, a symbolic link, or, when its bytes aren't a previously bundled hook's, a project hook a 0.6.x version installed whose source has changed since) with a warning; it records what it installed in `pre-commit.java-conventions.sha256` next to the hook, adopts a hook already identical to what it would install, and recognizes hooks bundled by earlier versions. To switch to the conventions' hook, delete `pre-commit` from the hooks directory (below) and run `installGitHooks`.
-- `installGitHooks` asks `git` (it must be on the `PATH`) where Git runs hooks: `.git/hooks`, or in a linked worktree the main repository's hooks directory, which all linked worktrees share (so a worktree with a different `scripts/git-hooks/pre-commit` updates the shared hook). When `core.hooksPath` is set, in the repository or globally, it installs nothing and leaves those hooks to you; set your own `core.hooksPath` if worktrees need separate hooks. If git can't run or the lookup fails, it warns and skips.
+## Git hook
+
+In the root project, `build` runs `installGitHooks`, and so does `setupProject`. Before each commit, the bundled hook runs `spotlessApply` and Checkstyle on your working copy. Then it refuses the commit if a staged file differs from it, because formatting changed the file or part of it is unstaged. It never stages anything: review, `git add`, commit again.
+
+To commit only part of a file, stash the rest or use `git commit --no-verify`.
+
+**Which hook:** your `scripts/git-hooks/pre-commit` if there is one, or else the bundled one.
+
+**Your own hook is safe.** The plugin keeps a hook that it didn't install, or that you edited, and warns you. To switch to the plugin's, delete `pre-commit` from the hooks directory and run `./gradlew installGitHooks`. `pre-commit.java-conventions.sha256`, next to the hook, records what was installed.
+
+**Where:** the directory Git uses, so `git` must be on the `PATH`; if the lookup fails, you get a warning and no hook. Linked worktrees share the main repository's hooks. If `core.hooksPath` is set, even globally, nothing is installed. Set your own if worktrees need separate hooks.
 
 ## Plugin project CI (maintainers)
-- Checked-in Linux jobs run on `ubuntu-26.04`, with Gradle `9.9.4` and the existing JDK baselines.
-- `.github/workflows/ci.yml` runs the default build path: compilation toolchain JDK 17 (Kotlin, and the Java toolchain it sets); Gradle runtime and the default test launcher on JDK 25.
-- `.github/workflows/testing-legacy-jdk.yml` runs a matrix on legacy runtime JDKs (`17`, `21`).
-- The legacy matrix uses `-PjavaConventions.runtimeJdkVersion=<version>` to set the plugin project's own `Test` runtime launcher.
-- `javaConventions.runtimeJdkVersion` is a plugin-project testing override only; it is not a consumer convention property.
-- `.github/workflows/publishing-github.yml` requires both `ci.yml` and `testing-legacy-jdk.yml` jobs to pass before publishing.
-  It then calls the reusable `.github/workflows/publishing-github-packages.yml` (see below). The local
-  `publishAllPublicationsToGitHubPackagesRepository` path still runs Gradle with your credentials.
-- `.github/workflows/publishing-github-packages.yml` is a reusable workflow (`workflow_call`) that publishes a Gradle
-  build to the calling repository's GitHub Packages, and optionally to Maven Central, without Gradle ever holding a
-  write token:
-  - Its `prepare` job (read-only; build code there can use its read token, so it can read any package that token
-    may read) reads the version from the root project, builds and stages the publications in
-    `build/publication-staging`, and hands them over as an artifact (one per attempt, kept 30 days). Its `publish`
-    job holds `packages: write`, runs no Gradle or repository code, and uploads exactly the files the coordinates
-    and the version call for: each artifact with its `.md5`/`.sha1`/`.sha256`/`.sha512`, and nothing else. An
-    identical remote file is skipped and a different one fails, so re-running `publish` alone completes a partial
-    upload; an older SNAPSHOT build is never put over a newer one. GitHub Packages generates the Maven metadata
-    itself.
-  - A release must be dispatched from its `vX.Y.Z` tag, and a tag publishes only the version it names.
-  - Inputs: `coordinates` (required; repository paths such as `io/github/leanish/sqs-codec`, space or newline
-    separated; one ending in `.gradle.plugin` is a plugin marker, a POM only) and `java-versions` (one per line, the
-    last one runs Gradle; default `25`). Libraries publish `.jar`, `-sources.jar`, `-javadoc.jar`, `.pom` and `.module`.
-  - The caller grants `contents: read` and `packages: write` (each job narrows them), runs its checks first, sets
-    `concurrency` so one publish runs at a time, and its build declares a `Staging` Maven repository at
-    `build/publication-staging`. Call it pinned by full commit SHA:
-    `uses: leanish/java-conventions/.github/workflows/publishing-github-packages.yml@<sha>`.
-  - A green run means the files are on GitHub Packages and, with `maven-central`, validated and waiting to be published
-    there; it doesn't resolve them from a consumer.
-  - With `maven-central: true`, a release also goes to Maven Central. The `central` job takes the same files as
-    `publish`, signs them, uploads them as one deployment and waits until Central has validated it. A person then
-    publishes it from the [Portal](https://central.sonatype.com/publishing/deployments), which can't be undone. The job
-    runs only on a dispatch from a tag, so a SNAPSHOT is never sent, and it refuses plugin markers.
-    - The calling repository needs a `maven-central` environment with these secrets: `MAVEN_CENTRAL_USERNAME` and
-      `MAVEN_CENTRAL_PASSWORD` (a Portal user token), `MAVEN_SIGNING_KEY` (the armored secret key) and
-      `MAVEN_SIGNING_PASSPHRASE`; and with the variable `MAVEN_SIGNING_FINGERPRINT` (the key's 40 hexadecimal digits, in
-      uppercase). The primary key itself signs, so it must be able to: Central doesn't accept a subkey's signature.
-    - Before adding the secrets, limit who can use them: a tag ruleset where only whoever may publish creates, moves or
-      deletes `v*` tags, and the environment limited to those tags. A workflow in any commit that such a tag names can
-      use the key and the token, and the token can also publish.
-    - The caller passes the four secrets by name (`MAVEN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}`, and so on).
-      Without that, the job gets them empty and fails.
-    - Each run uploads once and never retries it, but running the job again uploads again. After a failure, look for the
-      deployment in the Portal first, by its id or its name (`widget-1.2.3` for `acme/widget`).
-- The build resolves `convention*` configurations (`conventionCheckstyle`, `conventionErrorprone`, …) that mirror what the
-  plugin injects into consumer builds, with the same Guava floor, so a dependency scan of this repository covers the
-  versions consumers get. Nothing compiles against them; `ConventionMirrorsTest` (part of `check`) applies the plugin to a
-  consumer build and fails unless every consumer configuration the plugin declares something in has a mirror, and each
-  of those configurations declares exactly the mirror's modules, at the same versions.
-- `.github/workflows/supply-chain.yml` runs the [leanish/leanish-development](https://github.com/leanish/leanish-development)
-  gate: on a PR it fails what the change makes worse (new advisories, young versions, unpinned new actions), and it scans
-  `main` on every push and daily; an open PR is checked again only when it's reopened, updated, edited or re-run.
-  `.github/dependency-floors.json` records the Guava floor, which the gate checks against what the build declares and
-  resolves.
+
+| Workflow | What it does |
+| --- | --- |
+| `ci.yml` | Builds with a JDK 17 toolchain; Gradle and the tests run on JDK 25 |
+| `testing-legacy-jdk.yml` | Runs the tests on JDK 17 and 21, with `-PjavaConventions.runtimeJdkVersion=<version>` (only for this project) |
+| `supply-chain.yml` | Runs the [leanish-development](https://github.com/leanish/leanish-development) gate: it fails a PR that adds known vulnerabilities, very recent versions or unpinned actions, and scans `main` on every push and daily |
+| `publishing-github.yml` | Runs the first two, and if they pass, publishes the plugin with the reusable workflow below |
+
+An open PR is only checked by the gate when it's opened, updated, edited, reopened or re-run. `.github/dependency-floors.json` records the Guava floor for it.
+
+The `convention*` configurations, such as `conventionCheckstyle`, repeat what the plugin adds to a consumer's build, so that scanning this repository covers it. Nothing compiles against them. `ConventionMirrorsTest` fails when they differ.
+
+### Publishing this plugin
+
+- **Gradle Plugin Portal:** `./gradlew publishPlugins`, with `gradle.publish.key` and `gradle.publish.secret` in `~/.gradle/gradle.properties`, or `GRADLE_PUBLISH_KEY` and `GRADLE_PUBLISH_SECRET`.
+- **GitHub Packages:** `publishing-github.yml`, run from the release's tag. `./gradlew publishAllPublicationsToGitHubPackagesRepository` does it locally, with your own credentials.
+- **Trying it before a release:** run `./gradlew publishToMavenLocal`. In the consumer, put `mavenLocal()` first in `pluginManagement.repositories` and ask for the exact version in this project's `build.gradle.kts`. Don't use `includeBuild`. Remove `mavenLocal()` afterwards, or you may keep getting the local copy.
+
+### Reusable publishing workflow
+
+`publishing-github-packages.yml` publishes a Gradle build to the calling repository's GitHub Packages, and optionally to [Maven Central](#maven-central), and Gradle never holds a write token. One job builds with read-only access; others, which run no repository code, upload the result.
+
+```yaml
+uses: leanish/java-conventions/.github/workflows/publishing-github-packages.yml@<full commit SHA>
+```
+
+| Input | Value |
+| --- | --- |
+| `coordinates` (required) | Repository paths such as `io/github/leanish/sqs-codec`, separated by spaces or lines. One that ends in `.gradle.plugin` is a plugin marker, with only a POM |
+| `java-versions` | JDKs to install, one per line; the last one runs Gradle. Default `25` |
+| `maven-central` | `true` also sends a release to [Maven Central](#maven-central). Default `false` |
+
+**The caller must:**
+- run its own checks first;
+- grant `contents: read` and `packages: write`;
+- set `concurrency`, so that one publish runs at a time;
+- set the version on the root project;
+- declare a Maven repository called `Staging` at `build/publication-staging`.
+
+**What to expect:**
+- A release publishes only from its own `vX.Y.Z` tag.
+- It uploads exactly the expected files with their checksums: `.jar`, `-sources.jar`, `-javadoc.jar`, `.pom` and `.module` for a library.
+- If an upload stops halfway, re-run the `publish` job. It skips identical files and fails on different ones. The built files are kept for 30 days.
+- An older SNAPSHOT build never replaces a newer one.
+- Code in the build job can read any package its token can.
+- Green means the files are in GitHub Packages and, with `maven-central`, validated in Maven Central and waiting for a person to publish them. It doesn't check that a consumer can resolve them.
+
+#### Maven Central
+
+With `maven-central: true`, the `central` job takes the same built files, signs them, uploads them as one deployment and waits until Maven Central has validated it. **A person then publishes it from the [Portal](https://central.sonatype.com/publishing/deployments), which can't be undone.**
+
+The job runs only on a dispatch from a tag, so a SNAPSHOT is never sent, and it refuses plugin markers.
+
+**Set it up in this order**, in the calling repository:
+
+1. **Limit who can use the secrets.** Add a tag ruleset where only whoever may publish creates, moves or deletes `v*` tags, and a `maven-central` environment limited to those tags. A workflow in any commit that such a tag names can use the key and the token, and the token can also publish.
+2. **Fill in the environment:**
+
+   | Kind | Name | Value |
+   | --- | --- | --- |
+   | Secret | `MAVEN_CENTRAL_USERNAME` | The user name of a Portal user token |
+   | Secret | `MAVEN_CENTRAL_PASSWORD` | That token's password |
+   | Secret | `MAVEN_SIGNING_KEY` | The armored secret key |
+   | Secret | `MAVEN_SIGNING_PASSPHRASE` | The key's passphrase |
+   | Variable | `MAVEN_SIGNING_FINGERPRINT` | The key's 40 hexadecimal digits, in uppercase |
+
+   The primary key itself signs, so it must be able to: Maven Central doesn't accept a subkey's signature.
+3. **Pass the four secrets by name.** Without that, the job gets them empty and fails:
+
+   ```yaml
+   with:
+     maven-central: true
+   secrets:
+     MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+     MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+     MAVEN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
+     MAVEN_SIGNING_PASSPHRASE: ${{ secrets.MAVEN_SIGNING_PASSPHRASE }}
+   ```
+
+**If it fails,** look for the deployment in the Portal before you run the job again, by its id or its name (`widget-1.2.3` for `acme/widget`). Each run uploads once and never retries, but running it again uploads again.
