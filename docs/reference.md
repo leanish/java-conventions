@@ -352,8 +352,10 @@ When enabled, the plugin:
   - repository and SCM use `https://github.com/<githubOwner>/<project.name>` when owner is resolvable
   - POM `name` uses `project.name`
   - POM `description` uses `project.description` (or falls back to `project.name`)
-- Adds no license to the POM: that's each project's choice. To name yours, add this after `plugins {}` in the
-  `build.gradle.kts` of each project that publishes:
+- Adds no license to the POM: that's each project's choice. **Versions up to 0.7.1 do add MIT**, next to any license you
+  declare; to publish under another one with them, replace the [publishing conventions](#overriding-publishing)
+  (pattern 2). With later versions, name yours by adding this after `plugins {}` in the `build.gradle.kts` of each project
+  that publishes:
 
   ```kotlin
   publishing.publications.named<MavenPublication>("mavenJava") {
@@ -370,9 +372,6 @@ When enabled, the plugin:
 
   Where the plugin is applied with `apply(plugin = ...)`, for example in a root `subprojects` block, put this right after
   that call instead: `configure<PublishingExtension> { publications.named<MavenPublication>("mavenJava") { ... } }`.
-
-  Version 0.7.1 and earlier always add MIT to the POM, and list a license you declare next to it. To publish under another
-  license with them, replace the [publishing conventions](#overriding-publishing) (pattern 2).
 - Adds GitHub Packages (`GitHubPackages`) publishing repository only when:
   - `leanish.conventions.publishing.githubPackages.enabled=true` (default), and
   - owner is resolvable.
