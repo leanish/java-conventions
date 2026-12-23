@@ -1427,6 +1427,42 @@ class GradleConventionsPluginTest {
     }
 
     @Test
+    fun publishesNoLicenseUnlessTheProjectDeclaresOne() {
+        val projectDir = projectWithGroup("no-license", "io.github.group-owner")
+
+        val (pom, _) = generatePomAndOutput(projectDir)
+
+        assertThat(pom).doesNotContain("<license")
+    }
+
+    @Test
+    fun publishesOnlyTheLicenseTheProjectDeclares() {
+        val projectDir = projectWithGroup(
+            "own-license",
+            "io.github.group-owner",
+            buildScriptTail = """
+                publishing.publications.named<MavenPublication>("mavenJava") {
+                    pom {
+                        licenses {
+                            license {
+                                name = "Apache-2.0"
+                                url = "https://www.apache.org/licenses/LICENSE-2.0"
+                            }
+                        }
+                    }
+                }
+            """.trimIndent(),
+        )
+
+        val (pom, _) = generatePomAndOutput(projectDir)
+
+        assertThat(pom)
+            .containsOnlyOnce("<license>")
+            .contains("<name>Apache-2.0</name>")
+            .contains("<url>https://www.apache.org/licenses/LICENSE-2.0</url>")
+    }
+
+    @Test
     fun configuredDeveloperIsPublishedWithoutAnyOwner() {
         val projectDir = projectWithGroup("developer-without-owner", "com.example")
         projectDir.resolve("gradle.properties").appendText(
