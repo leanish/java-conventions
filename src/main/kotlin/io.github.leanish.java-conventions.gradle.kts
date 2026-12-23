@@ -169,12 +169,6 @@ plugins.withId("maven-publish") {
     publication.pom {
         name.convention(publishingPomName)
         description.convention(publishingPomDescription)
-        licenses {
-            license {
-                name.set("The MIT License")
-                url.set("https://opensource.org/licenses/MIT")
-            }
-        }
     }
 
     // What the GitHub owner can fill in: POM URL and SCM, the developer's missing fields, and the GitHubPackages
