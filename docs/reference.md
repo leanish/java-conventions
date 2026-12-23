@@ -84,11 +84,12 @@ If the plugin version is not published to the Gradle Plugin Portal yet:
 3. Do not use `pluginManagement { includeBuild("../java-conventions") }`; consume by plugin id + version.
 4. When you switch back to a released version, remove `mavenLocal()` (or move it after remote repositories) to avoid resolving stale local artifacts.
 
-If you want root-only tasks (`installGitHooks`, `setupProject`) in a multi-project build, apply the plugin in the root project too:
+If you want root-only tasks (`installGitHooks`, `setupProject`) in a multi-project build, apply the plugin in the root project too,
+with the version that `pluginManagement` sets:
 
 ```kotlin
 plugins {
-    id("io.github.leanish.java-conventions") version "0.7.1"
+    id("io.github.leanish.java-conventions")
 }
 ```
 

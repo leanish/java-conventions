@@ -9,7 +9,7 @@ class DocumentedVersionTest {
     @ParameterizedTest
     @ValueSource(strings = ["README.md", "docs/reference.md"])
     fun snippetsNameTheNewestRelease(path: String) {
-        val snippetVersion = Regex("""id\("io\.github\.leanish\.java-conventions"\) version "([^"]*)"""")
+        val snippetVersion = Regex("""io\.github\.leanish\.java-conventions["']\)?\s*version\s*\(?\s*["']([^"']*)""")
         val versions = snippetVersion.findAll(File(path).readText()).map { it.groupValues[1] }.toList()
 
         assertThat(versions).isNotEmpty().containsOnly(newestReleasedVersion())

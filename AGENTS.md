@@ -49,7 +49,8 @@ When behavior changes, check `README.md` (the front page) and `docs/reference.md
 each place the change affects. The named sections are in the reference.
 
 - `What it provides` reflects the real defaults and toggles.
-- All versioned snippets, in both files, name the latest published version (`DocumentedVersionTest` enforces it).
+- All versioned snippets, in both files, name the latest published version. Only the release PR moves them (`DocumentedVersionTest`
+  compares them with the newest release in `CHANGELOG.md`).
 - `Convention properties` includes every supported property and default.
 - Publishing section matches actual repositories, credentials, and defaults.
 - Coverage/test behavior reflects real `excludeTags` and verification rules.
@@ -81,10 +82,11 @@ For each release:
 
 - Before the release PR, make sure `CHANGELOG.md` lists the `gradle/libs.versions.toml` changes since the last tag
   (dependency-update PRs don't add entries), with migration notes where a bump changes what consumers see.
-- Before the release PR too, compare `README.md` and `docs/reference.md` with what changed since the last tag, and fix them in
-  their own PR.
+- Before tagging the first candidate, compare `README.md` and `docs/reference.md` with what changed since the previous
+  release, and fix them in their own PR. Repeat it for what a later candidate changes.
 - The release PR changes only the version: drop `-SNAPSHOT` from `version` in `build.gradle.kts`, turn the CHANGELOG's
-  `## Unreleased` into `## X.Y.Z - YYYY-MM-DD`, and move the versioned snippets in the README and `docs/reference.md` to `X.Y.Z`.
+  `## Unreleased` into `## X.Y.Z - YYYY-MM-DD`, and move the versioned snippets in the README and `docs/reference.md` to `X.Y.Z`,
+  the version about to be published.
 - Run `./gradlew check`.
 - Run `./gradlew publishToMavenLocal` and smoke-test consumption by plugin id + version.
 - Publish with `./gradlew publishPlugins` from the release PR's merge commit (with required credentials configured).
