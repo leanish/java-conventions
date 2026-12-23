@@ -1,11 +1,11 @@
 # Changelog
 
-## 0.7.2
+## Unreleased
 
 ### Upgrading from 0.7.1
 - The `mavenJava` POM no longer names the MIT license by default. If your project relied on that, declare its license in
-  the build script before publishing with this version, or the POM will name none (see "Maven Publish conventions" in the
-  README).
+  the build script before publishing with this version, or the POM will name none (see "Maven Publish conventions" in
+  `docs/reference.md`).
 
 ### Fixed
 - The conventions added the MIT license to the `mavenJava` POM, whatever the project's real license, and a license the
