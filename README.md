@@ -31,8 +31,8 @@ out of `check`.
   be 21 or newer.
 - In the root project, `build` installs a **Git pre-commit hook** that formats and checks your code, and refuses a commit
   with part of a file staged. It keeps a hook of yours.
-- What you publish **declares the MIT license** in its POM. Under another license, set
-  `leanish.conventions.publishing.enabled=false` and configure publishing yourself: adding yours keeps MIT next to it.
+- **Your POM's license is up to you:** [declare it](docs/reference.md#maven-publish-conventions), because the plugin adds
+  none. Version 0.7.1 still adds MIT.
 - Your main code needs a package it can detect. Otherwise, as in a multi-project root, set
   `leanish.conventions.basePackage`.
 - With several projects, declare the version once and [apply the plugin](docs/reference.md#multi-project-build) in each Java
