@@ -32,7 +32,7 @@ out of `check`.
 - In the root project, `build` installs a **Git pre-commit hook** that formats and checks your code, and refuses a commit
   with part of a file staged. It keeps a hook of yours.
 - **Your POM's license is yours to [declare](docs/reference.md#maven-publish-conventions):** after 0.7.1 the plugin adds
-  none. Version 0.7.1 itself always adds MIT, even next to yours.
+  none. With publishing conventions enabled, version 0.7.1 adds MIT even if you declare your own license.
 - Your main code needs a package it can detect. Otherwise, as in a multi-project root, set
   `leanish.conventions.basePackage`.
 - With several projects, declare the version once and [apply the plugin](docs/reference.md#multi-project-build) in each Java
