@@ -209,6 +209,10 @@ tasks.test {
     inputs.dir(".github/workflows")
         .withPropertyName("workflows")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // DocumentedVersionTest compares the version in the docs with the changelog.
+    inputs.files("CHANGELOG.md", "README.md", "docs/reference.md")
+        .withPropertyName("documentedVersion")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 jacoco {
