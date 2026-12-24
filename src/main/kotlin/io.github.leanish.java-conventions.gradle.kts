@@ -171,8 +171,6 @@ plugins.withId("maven-publish") {
         description.convention(publishingPomDescription)
     }
 
-    // What the GitHub owner can fill in: POM URL and SCM, the developer's missing fields, and the GitHubPackages
-    // repository. Explicitly configured developer fields are applied here too, with or without an owner.
     fun configureOwnerDependentPublishing(resolvedGithubOwner: String?) {
         val resolvedGithubRepository = publishingGithubRepository.get()
         val githubRepoUrl = resolvedGithubOwner?.let { owner ->
@@ -235,9 +233,7 @@ plugins.withId("maven-publish") {
             val existingGithubPackages = findByName("GitHubPackages")
             if (publishingGithubPackagesEnabled.get() && resolvedGithubOwner != null) {
                 when (existingGithubPackages) {
-                    is MavenArtifactRepository -> {
-                        // Consumer already configured a Maven GitHubPackages repository; keeping it.
-                    }
+                    is MavenArtifactRepository -> Unit
                     null -> maven {
                         name = "GitHubPackages"
                         url = uri("https://maven.pkg.github.com/$resolvedGithubOwner/$resolvedGithubRepository")
@@ -355,7 +351,6 @@ tasks.withType<JavaCompile>().configureEach {
     // Required from errorprone 2.46.0+ on JDK 21
     options.compilerArgs.add("-XDaddTypeAnnotationsToSymbol=true")
     options.errorprone {
-        // Skip Error Prone warnings for generated code (Lombok, MapStruct, etc.).
         disableWarningsInGeneratedCode.set(true)
         errorproneArgs.addAll(
             listOf(
@@ -386,9 +381,8 @@ tasks.withType<JacocoCoverageVerification>().configureEach {
 
 tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification").configure {
     // JaCoCo skips verification when there is no execution data, so a project with classes and no tests would pass
-    // `check` with its coverage never checked. Verify when there is execution data (JaCoCo's own condition) or, without
-    // it, when there are loose classes to verify. This replaces JaCoCo's condition (and any set before this one), while
-    // conditions a build script adds later still apply. Other verification tasks keep JaCoCo's condition.
+    // `check` with its coverage never checked. setOnlyIf replaces JaCoCo's condition, so its execution data check is
+    // repeated here, and any condition set before this one. Conditions a build script adds later still apply.
     setOnlyIf("there is execution data or there are classes to verify") { task ->
         val verification = task as JacocoCoverageVerification
         verification.executionData.files.any { it.exists() } ||
@@ -401,10 +395,7 @@ if (project == rootProject) {
     val projectHookFile = layout.projectDirectory.file("scripts/git-hooks/pre-commit")
     val preCommitHookFile = layout.buildDirectory.file("generated/git-hooks/pre-commit")
     val gitExists = providers.provider { gitMarker.asFile.exists() }
-    // Git itself says where it looks for hooks (a linked worktree's are in the main repository) and whether
-    // `core.hooksPath` is set (then the hooks are left alone). It's only asked when there is a repository:
-    // installGitHooks is skipped otherwise. The lambdas below capture only these values, not the project, for the
-    // configuration cache.
+    // The lambdas below capture only these values, not the project, for the configuration cache.
     val projectDirectoryFile = layout.projectDirectory.asFile
     fun gitCommand(command: List<String>): Provider<GitCommandResult> {
         val exec = providers.exec {

@@ -207,7 +207,7 @@ class PreCommitHookTest {
 
     @Test
     fun handlesMoreStagedPathsThanFitInOneCommandLine() {
-        // About 1.3 MB of paths: more than macOS's 1 MiB argument limit, and passed to git in one go before.
+        // About 2.5 MB of paths: more than macOS's 1 MiB argument limit.
         val directory = "d".repeat(100)
         val names = (1..12_000).map { "$directory/file-${"x".repeat(90)}-$it.txt" }
         names.forEach { writeFile(repository, it, "same\n") }

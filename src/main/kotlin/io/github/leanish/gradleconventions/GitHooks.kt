@@ -71,7 +71,6 @@ internal object GitHooks {
                 gitPaths.output
             }
         }
-        // Only Git's line terminators are removed: a path may start or end with spaces.
         val lines = withoutLineTerminator(output).split("\n")
         if (lines.size != 2 || lines.any(String::isEmpty)) {
             return lookupFailed("`${GIT_PATHS_COMMAND.joinToString(" ")}` printed something unexpected: \"$output\"")
@@ -112,7 +111,7 @@ internal object GitHooks {
     private fun realPathOfExistingPart(file: File): Path {
         val path = file.toPath().toAbsolutePath().normalize()
         var existing = path
-        // NOFOLLOW_LINKS: a dangling link counts as existing, so toRealPath() below fails on it instead of skipping it.
+        // Stops at a dangling link, so toRealPath() below fails on it instead of skipping it.
         while (!Files.exists(existing, NOFOLLOW_LINKS)) {
             existing = existing.parent ?: return path
         }
