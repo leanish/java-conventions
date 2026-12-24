@@ -126,15 +126,32 @@ class GitHooksTest {
     }
 
     @Test
-    fun keepsSpacesAtTheEndOfAPath() {
-        val output = "/work/repo/.git\n/work/repo/.git/hooks \n"
+    fun aHooksDirectoryUnderALinkToSomethingMissingIsSkipped() {
+        val gitDirectory = tempDir.resolve("repo/.git").toFile().apply { mkdirs() }
+        val link = gitDirectory.resolve("link")
+        Files.createSymbolicLink(link.toPath(), tempDir.resolve("missing"))
+
+        val location = GitHooks.locate(
+            gitDirectory.parentFile,
+            GitCommandResult.Finished(1, "", ""),
+            GitCommandResult.Finished(0, ".git\n.git/link/hooks\n", ""),
+        )
+
+        assertThat(location).isInstanceOf(HooksLocation.Skip::class.java)
+        assertThat((location as HooksLocation.Skip).expected).isFalse()
+        assertThat(location.reason).contains("couldn't resolve the hooks directory")
+    }
+
+    @Test
+    fun keepsSpacesAtBothEndsOfAPath() {
+        val output = " git\n git/hooks \n"
         val location = GitHooks.locate(
             File("/work/repo"),
             GitCommandResult.Finished(1, "", ""),
             GitCommandResult.Finished(0, output, ""),
         )
 
-        assertThat(location).isEqualTo(HooksLocation.Install(File("/work/repo/.git/hooks ")))
+        assertThat(location).isEqualTo(HooksLocation.Install(File("/work/repo/ git/hooks ")))
     }
 
     @Test

@@ -211,6 +211,34 @@ class ConsumerBuildTest {
             .containsExactlyInAnyOrder("Plain", "Static", "Core", "Indented", "Split")
     }
 
+    @Test
+    fun keepsAMavenGithubPackagesRepositoryTheConsumerConfigured() {
+        val projectDir = sampleConsumer("own-github-packages")
+        projectDir.resolve("build.gradle.kts").appendText(
+            "\n" + """
+            group = "io.github.acme"
+
+            publishing.repositories.maven {
+                name = "GitHubPackages"
+                url = uri("https://maven.example/own")
+            }
+
+            tasks.register("printRepositories") {
+                val repositories = provider {
+                    publishing.repositories.withType<MavenArtifactRepository>().map { it.name + " " + it.url }
+                }
+                doLast { println("Repositories: " + repositories.get()) }
+            }
+            """.trimIndent(),
+        )
+
+        val result = runner(projectDir, "printRepositories")
+            .withEnvironment(environmentWithoutConventionsOverrides())
+            .build()
+
+        assertThat(result.output).contains("Repositories: [GitHubPackages https://maven.example/own]")
+    }
+
     private fun runner(projectDir: File, vararg arguments: String): GradleRunner =
         GradleRunner.create()
             .withProjectDir(projectDir)
