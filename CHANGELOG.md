@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.2 - 2026-12-24
 
 ### Upgrading from 0.7.1
 - The `mavenJava` POM no longer names the MIT license by default. If your project relied on that, declare its license in
