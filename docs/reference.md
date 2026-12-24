@@ -211,7 +211,7 @@ The plugin applies `maven-publish` and creates a `mavenJava` publication with yo
 
 ### License
 
-The plugin doesn't choose a license for you. **Up to 0.7.1 it adds MIT**, even next to the one you declare; to publish under another license with those versions, [replace the publishing conventions](#overriding-publishing). With later versions, add yours after `plugins {}` in each project that publishes:
+The plugin doesn't choose a license for you. **From 0.3.0 to 0.7.1 it adds MIT**, even next to the one you declare; to publish under another license with those versions, [replace the publishing conventions](#overriding-publishing). With later versions, add yours after `plugins {}` in each project that publishes:
 
 ```kotlin
 publishing.publications.named<MavenPublication>("mavenJava") {
@@ -232,7 +232,7 @@ If you use `apply(plugin = ...)`, for example in a root `subprojects` block, put
 
 The GitHub owner is the first of these that is set: `GITHUB_REPOSITORY_OWNER`, `JAVA_CONVENTIONS_PUBLISHING_GITHUB_OWNER`, `leanish.conventions.publishing.githubOwner`, and the `<owner>` in a `group` such as `io.github.<owner>`.
 
-It fills in any developer field you leave out. With an owner, the plugin also adds a `GitHubPackages` repository, unless you already have a Maven one with that name or set `leanish.conventions.publishing.githubPackages.enabled=false`. The credentials of the one it adds are `GITHUB_ACTOR` and `GITHUB_TOKEN`, or else the properties `gpr.user` and `gpr.key`.
+It fills in any developer field you leave out. With an owner, the plugin adds a `GitHubPackages` Maven repository by default if that name is free when it configures publishing. For the repository it adds, `GITHUB_ACTOR` and `GITHUB_TOKEN` fall back to `gpr.user` and `gpr.key`, respectively. To leave it out, or to declare your own with that name and its own credentials, set `leanish.conventions.publishing.githubPackages.enabled=false`.
 
 A blank `GITHUB_*` variable counts as not set.
 
@@ -272,7 +272,7 @@ To commit only part of a file, stash the rest or use `git commit --no-verify`.
 
 **Which hook:** your `scripts/git-hooks/pre-commit` if there is one, or else the bundled one.
 
-**Your own hook is safe.** The plugin keeps a hook that it didn't install, or that you edited, and warns you. The exception is a hook identical to one of the plugin's, current or old: it may make that one executable and manage it from then on. To switch to the plugin's, delete `pre-commit` from the hooks directory and run `./gradlew installGitHooks`. `pre-commit.java-conventions.sha256`, next to the hook, records what was installed.
+**Your own hook is safe.** The plugin keeps a hook that it didn't install, or that you edited, and warns you. The exception is a hook identical to the one it would install, or to an old one of the plugin's: it may take that one over, making it executable and replacing it, now or later. To switch to the plugin's, delete `pre-commit` from the hooks directory and run `./gradlew installGitHooks`. `pre-commit.java-conventions.sha256`, next to the hook, records what was installed.
 
 **Where:** the directory Git uses, so `git` must be on the `PATH`; if the lookup fails, you get a warning and no hook. Linked worktrees share the main repository's hooks. If `core.hooksPath` is set, even globally, nothing is installed. Set your own if worktrees need separate hooks.
 
