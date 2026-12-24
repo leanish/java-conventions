@@ -8,9 +8,9 @@ What the plugin sets up, and how to change it. New here? Start with the [README]
 | --- | --- | --- |
 | Java | Toolchain and bytecode 25, any vendor | [JDK toolchain](#jdk-toolchain) |
 | Repositories | `mavenCentral()`; `mavenLocal()` is optional | [Properties](#convention-properties) |
-| Null safety and bugs | Error Prone on every Java compile task but `compileTestJava`; NullAway on your [base package](#base-package) | [Error Prone](#error-prone) |
+| Null safety and bugs | Error Prone on every source set's Java but `test`'s; NullAway on your [base package](#base-package) | [Error Prone](#error-prone) |
 | Style | Checkstyle, where one warning fails the build, and Spotless | [Checkstyle and formatting](#checkstyle-and-formatting) |
-| Tests | JUnit Jupiter and AssertJ on the JUnit Platform, for every `Test` task | [Dependencies](#dependency-conventions) |
+| Tests | The JUnit Platform for every `Test` task; JUnit Jupiter and AssertJ for the `test` source set | [Dependencies](#dependency-conventions) |
 | Coverage | `check` needs 85 % of instructions covered | [Coverage](#coverage-behavior) |
 | Mutation testing | `pitest` needs a score of 95 %; `check` doesn't run it | [Mutation testing](#mutation-testing) |
 | Artifacts | Main, sources and Javadoc jars | [Publishing](#maven-publish-conventions) |
@@ -93,6 +93,8 @@ tasks.withType<JacocoCoverageVerification>().configureEach {
 Add to the defaults:
 
 ```kotlin
+import net.ltgt.gradle.errorprone.errorprone
+
 tasks.withType<JavaCompile>().configureEach {
     options.errorprone {
         errorproneArgs.add("-Xep:MissingOverride:WARN")
@@ -142,7 +144,7 @@ For one vendor's JDK, add `vendor.set(JvmVendorSpec.ADOPTIUM)` inside `toolchain
 
 ## Error Prone
 
-NullAway findings are errors, and they cover the [base package](#base-package). Warnings in generated code are off. Error Prone doesn't run on `compileTestJava`.
+NullAway findings are errors, and they cover the [base package](#base-package). Warnings in generated code are off. By default, Error Prone doesn't run on `compileTestJava`, or on a `JavaCompile` task you register yourself.
 
 ## Checkstyle and formatting
 
@@ -152,7 +154,7 @@ The bundled rules reject Jackson 2 imports (`com.fasterxml.jackson.core` and `.d
 
 **Spotless** removes unused imports and trailing whitespace, ends files with a newline and sorts imports: static ones first, then `java`, `javax`, `org`, `com` and the rest. That's the order the bundled Checkstyle rules expect, so `./gradlew spotlessApply` fixes it whatever your IDE does. With a `checkstyle.xml` of your own, the plugin doesn't sort imports: add `importOrder(...)` to match it.
 
-**License headers:** if the root project has a `LICENSE_HEADER` file, Spotless puts it at the top of each Java file. No file, no header.
+**License headers:** if the root project has a `LICENSE_HEADER` file, Spotless puts it at the top of the Java files it formats, except `package-info.java` and `module-info.java`. No file, no header.
 
 ## Coverage behavior
 
@@ -164,7 +166,7 @@ The bundled rules reject Jackson 2 imports (`com.fasterxml.jackson.core` and `.d
 
 ## Mutation testing
 
-`./gradlew pitest` changes your code in small ways and checks that a test fails each time. It fails below a score of 95 % and writes HTML and XML to `build/reports/pitest`. It takes much longer than the tests, so give it its own CI job.
+`./gradlew pitest` changes your code in small ways and checks that a test fails each time. It fails below a score of 95 %, as PIT rounds it, and writes HTML and XML to `build/reports/pitest`. It takes much longer than the tests, so give it its own CI job.
 
 ```kotlin
 pitest {
@@ -173,13 +175,13 @@ pitest {
 }
 ```
 
-- **What it mutates:** `<basePackage>.*`, in the project's own classes. Narrowing `targetClasses` still runs every test under the base package.
+- **What it mutates:** `<basePackage>.*`, in the project's own classes. Narrowing `targetClasses` doesn't narrow the tests: it can still use any under the base package.
 - **A score without a failure:** set `mutationThreshold = 0`.
 - **A project without code to mutate** fails. Set `failWhenNoMutations = false` there.
 - **Processors:** it uses all of them. Set `threads` to use fewer.
 - **JVM arguments** of `Test` tasks aren't copied. Pass them with `jvmArgs = listOf(...)`.
 - **Several projects:** each has its own task and report. Mutating across projects, or one combined report, needs [gradle-pitest-plugin](https://github.com/szpak/gradle-pitest-plugin)'s own setup.
-- **Turning it off:** `leanish.conventions.pitest.enabled=false` removes the task, so delete any `pitest { }` block too.
+- **Turning it off:** `leanish.conventions.pitest.enabled=false` turns off this setup. Unless something else applies `info.solidsoft.pitest`, the task is gone too, so delete any `pitest { }` block.
 - **Known warning:** gradle-pitest-plugin 1.19.0 uses an API that Gradle 9.1 deprecated and Gradle 11 is due to remove. It only fails a build that uses `--warning-mode fail`. The fix is [merged upstream](https://github.com/szpak/gradle-pitest-plugin/pull/398), and we'll adopt the first release that has it.
 
 ## Dependency conventions
@@ -197,7 +199,7 @@ The plugin asks for Guava 33.8.0-jre or newer for Checkstyle and Error Prone, wh
 
 ## Maven Publish conventions
 
-The plugin applies `maven-publish` and creates a `mavenJava` publication with your code, sources and Javadoc. `leanish.conventions.publishing.enabled=false` turns all of it off.
+The plugin applies `maven-publish` and creates a `mavenJava` publication with your code, sources and Javadoc. `leanish.conventions.publishing.enabled=false` turns this setup off; the jars are still built.
 
 | In the POM | Comes from |
 | --- | --- |
@@ -230,7 +232,7 @@ If you use `apply(plugin = ...)`, for example in a root `subprojects` block, put
 
 The GitHub owner is the first of these that is set: `GITHUB_REPOSITORY_OWNER`, `JAVA_CONVENTIONS_PUBLISHING_GITHUB_OWNER`, `leanish.conventions.publishing.githubOwner`, and the `<owner>` in a `group` such as `io.github.<owner>`.
 
-It fills in any developer field you leave out. With an owner, the plugin also adds a `GitHubPackages` repository, unless `leanish.conventions.publishing.githubPackages.enabled=false`. Its credentials are `GITHUB_ACTOR` and `GITHUB_TOKEN`, or else the properties `gpr.user` and `gpr.key`.
+It fills in any developer field you leave out. With an owner, the plugin also adds a `GitHubPackages` repository, unless you already have a Maven one with that name or set `leanish.conventions.publishing.githubPackages.enabled=false`. The credentials of the one it adds are `GITHUB_ACTOR` and `GITHUB_TOKEN`, or else the properties `gpr.user` and `gpr.key`.
 
 A blank `GITHUB_*` variable counts as not set.
 
@@ -270,7 +272,7 @@ To commit only part of a file, stash the rest or use `git commit --no-verify`.
 
 **Which hook:** your `scripts/git-hooks/pre-commit` if there is one, or else the bundled one.
 
-**Your own hook is safe.** The plugin keeps a hook that it didn't install, or that you edited, and warns you. To switch to the plugin's, delete `pre-commit` from the hooks directory and run `./gradlew installGitHooks`. `pre-commit.java-conventions.sha256`, next to the hook, records what was installed.
+**Your own hook is safe.** The plugin keeps a hook that it didn't install, or that you edited, and warns you. The exception is a hook identical to one of the plugin's, current or old: it may make that one executable and manage it from then on. To switch to the plugin's, delete `pre-commit` from the hooks directory and run `./gradlew installGitHooks`. `pre-commit.java-conventions.sha256`, next to the hook, records what was installed.
 
 **Where:** the directory Git uses, so `git` must be on the `PATH`; if the lookup fails, you get a warning and no hook. Linked worktrees share the main repository's hooks. If `core.hooksPath` is set, even globally, nothing is installed. Set your own if worktrees need separate hooks.
 
@@ -317,6 +319,6 @@ uses: leanish/java-conventions/.github/workflows/publishing-github-packages.yml@
 - A release publishes only from its own `vX.Y.Z` tag.
 - It uploads exactly the expected files with their checksums: `.jar`, `-sources.jar`, `-javadoc.jar`, `.pom` and `.module` for a library.
 - If an upload stops halfway, re-run the `publish` job. It skips identical files and fails on different ones. The built files are kept for 30 days.
-- An older SNAPSHOT build never replaces a newer one.
+- An older SNAPSHOT build doesn't replace a newer one, as long as one publish runs at a time.
 - Code in the build job can read any package its token can.
 - Green means the files are in the registry. It doesn't check that a consumer can resolve them.
