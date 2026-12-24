@@ -122,7 +122,7 @@ spotless {
     java {
         removeUnusedImports()
         // Same order as the bundled Checkstyle ImportOrder rule (static imports, then java, javax, org, com, everything
-        // else), so spotlessApply fixes what Checkstyle would reject.
+        // else), so spotlessApply fixes what Checkstyle would reject. A project's own Checkstyle config keeps its order.
         if (!rootProject.file("config/checkstyle/checkstyle.xml").exists()) {
             importOrder("\\#", "java", "javax", "org", "com", "")
         }
@@ -381,8 +381,8 @@ tasks.withType<JacocoCoverageVerification>().configureEach {
 
 tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification").configure {
     // JaCoCo skips verification when there is no execution data, so a project with classes and no tests would pass
-    // `check` with its coverage never checked. This replaces JaCoCo's condition (and any set before this one), so it
-    // repeats it: verify when there is execution data.
+    // `check` with its coverage never checked. setOnlyIf replaces JaCoCo's condition, so its execution data check is
+    // repeated here, and any condition set before this one. Conditions a build script adds later still apply.
     setOnlyIf("there is execution data or there are classes to verify") { task ->
         val verification = task as JacocoCoverageVerification
         verification.executionData.files.any { it.exists() } ||

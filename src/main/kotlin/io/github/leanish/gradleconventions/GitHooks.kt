@@ -111,6 +111,7 @@ internal object GitHooks {
     private fun realPathOfExistingPart(file: File): Path {
         val path = file.toPath().toAbsolutePath().normalize()
         var existing = path
+        // Stops at a dangling link, so toRealPath() below fails on it instead of skipping it.
         while (!Files.exists(existing, NOFOLLOW_LINKS)) {
             existing = existing.parent ?: return path
         }
