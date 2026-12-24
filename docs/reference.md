@@ -232,7 +232,7 @@ If you use `apply(plugin = ...)`, for example in a root `subprojects` block, put
 
 The GitHub owner is the first of these that is set: `GITHUB_REPOSITORY_OWNER`, `JAVA_CONVENTIONS_PUBLISHING_GITHUB_OWNER`, `leanish.conventions.publishing.githubOwner`, and the `<owner>` in a `group` such as `io.github.<owner>`.
 
-It fills in any developer field you leave out. With an owner, the plugin also adds a `GitHubPackages` repository, with `GITHUB_ACTOR` and `GITHUB_TOKEN`, or else the properties `gpr.user` and `gpr.key`, as its credentials. To leave it out, or to declare your own with that name and its own credentials, set `leanish.conventions.publishing.githubPackages.enabled=false`.
+It fills in any developer field you leave out. With an owner, the plugin adds a `GitHubPackages` Maven repository by default if that name is free when it configures publishing. For the repository it adds, `GITHUB_ACTOR` and `GITHUB_TOKEN` fall back to `gpr.user` and `gpr.key`, respectively. To leave it out, or to declare your own with that name and its own credentials, set `leanish.conventions.publishing.githubPackages.enabled=false`.
 
 A blank `GITHUB_*` variable counts as not set.
 
