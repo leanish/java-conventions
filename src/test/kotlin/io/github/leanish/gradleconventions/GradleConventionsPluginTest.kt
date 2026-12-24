@@ -3166,6 +3166,70 @@ class GradleConventionsPluginTest {
         assertThat(result.task(":spotlessCheck")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
     }
 
+    @Test
+    fun spotlessWaitsForTheCleanOfEveryProject() {
+        val projectDir = tempDir.resolve("spotless-after-every-clean").toFile()
+        projectDir.mkdirs()
+        writeRequiredConventionsProperties(projectDir)
+
+        writeFile(
+            projectDir,
+            "settings.gradle.kts",
+            "rootProject.name = \"spotless-after-every-clean\"\ninclude(\"formatted\", \"slow-clean\", \"no-clean\")",
+        )
+        writeFile(
+            projectDir,
+            "formatted/build.gradle.kts",
+            """
+            plugins {
+                id("io.github.leanish.java-conventions")
+            }
+
+            tasks.named("spotlessJava") {
+                doFirst {
+                    println("formatting")
+                }
+            }
+            """.trimIndent(),
+        )
+        // Long enough for the other project's format to start first if nothing orders it.
+        writeFile(
+            projectDir,
+            "slow-clean/build.gradle.kts",
+            """
+            plugins {
+                id("io.github.leanish.java-conventions")
+            }
+
+            tasks.named("clean") {
+                doLast {
+                    Thread.sleep(3_000)
+                    println("slow clean finished")
+                }
+            }
+            """.trimIndent(),
+        )
+        writeFile(projectDir, "no-clean/build.gradle.kts", "")
+        writeFile(
+            projectDir,
+            "formatted/src/main/java/io/github/leanish/sample/Sample.java",
+            "package io.github.leanish.sample;\n\npublic class Sample {\n}\n",
+        )
+
+        // The second run takes the task order from the configuration cache.
+        for (configurationCache in listOf("stored", "reused")) {
+            val result = GradleRunner.create()
+                .withProjectDir(projectDir)
+                .withArguments("clean", "spotlessCheck", "--parallel", "--max-workers=4", "--configuration-cache")
+                .withPluginClasspath()
+                .build()
+
+            assertThat(result.output)
+                .contains("Configuration cache entry $configurationCache.")
+                .containsSubsequence("slow clean finished", "formatting")
+        }
+    }
+
     private fun writePitestPresenceBuild(projectDir: File) {
         writeFile(projectDir, "settings.gradle.kts", "rootProject.name = \"${projectDir.name}\"")
         writeFile(

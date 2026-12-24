@@ -154,6 +154,8 @@ The bundled rules reject Jackson 2 imports (`com.fasterxml.jackson.core` and `.d
 
 **Spotless** removes unused imports and trailing whitespace, ends files with a newline and sorts imports: static ones first, then `java`, `javax`, `org`, `com` and the rest. That's the order the bundled Checkstyle rules expect, so `./gradlew spotlessApply` fixes it whatever your IDE does. With a `checkstyle.xml` of your own, the plugin doesn't sort imports: add `importOrder(...)` to match it.
 
+In a multi-project build, Spotless formats only after every project's `clean`, so `./gradlew clean check` is safe in parallel builds.
+
 **License headers:** if the root project has a `LICENSE_HEADER` file, Spotless puts it at the top of the Java files it formats, except `package-info.java` and `module-info.java`. No file, no header.
 
 ## Coverage behavior
