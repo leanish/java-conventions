@@ -211,6 +211,69 @@ class ConsumerBuildTest {
             .containsExactlyInAnyOrder("Plain", "Static", "Core", "Indented", "Split")
     }
 
+    @Test
+    fun keepsAMavenGithubPackagesRepositoryTheConsumerConfigured() {
+        val projectDir = sampleConsumer("own-github-packages")
+        projectDir.resolve("build.gradle.kts").appendText(
+            "\n" + """
+            group = "io.github.acme"
+
+            tasks.register("printRepositories") {
+                val repositories = provider {
+                    publishing.repositories.withType<MavenArtifactRepository>().map { it.name + " " + it.url }
+                }
+                doLast { println("Repositories: " + repositories.get()) }
+            }
+            """.trimIndent(),
+        )
+
+        fun printedRepositories(): String =
+            runner(projectDir, "printRepositories")
+                .withEnvironment(environmentWithoutConventionsOverrides())
+                .build()
+                .output
+
+        assertThat(printedRepositories())
+            .contains("Repositories: [GitHubPackages https://maven.pkg.github.com/acme/own-github-packages]")
+
+        projectDir.resolve("build.gradle.kts").appendText(
+            "\n" + """
+            publishing.repositories.maven {
+                name = "GitHubPackages"
+                url = uri("https://maven.example/own")
+            }
+            """.trimIndent(),
+        )
+
+        assertThat(printedRepositories()).contains("Repositories: [GitHubPackages https://maven.example/own]")
+    }
+
+    @Test
+    fun errorProneWarnsAboutWrittenCodeButNotAboutGeneratedCode() {
+        val projectDir = sampleConsumer("consumer-generated")
+        fun writeClassUsingTheDefaultCharset(name: String, annotation: String) = writeSource(
+            projectDir,
+            "src/main/java/io/github/leanish/sample/$name.java",
+            """
+            package io.github.leanish.sample;
+
+            $annotation
+            public final class $name {
+                public byte[] bytes(String text) {
+                    return text.getBytes();
+                }
+            }
+            """.trimIndent(),
+        )
+        writeClassUsingTheDefaultCharset("Written", "")
+        writeClassUsingTheDefaultCharset("Generated", "@javax.annotation.processing.Generated(\"sample\")")
+
+        val result = runner(projectDir, "compileJava").build()
+
+        val warnings = result.output.lines().filter { "[DefaultCharset]" in it }
+        assertThat(warnings).singleElement().asString().contains("Written.java")
+    }
+
     private fun runner(projectDir: File, vararg arguments: String): GradleRunner =
         GradleRunner.create()
             .withProjectDir(projectDir)

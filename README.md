@@ -27,7 +27,7 @@ Coverage says your code ran. Mutation testing plants small bugs in it and asks w
 ## Before you apply it
 
 - It compiles with **JDK 25** and targets Java 25. You can [lower both](docs/reference.md#jdk-toolchain); the toolchain must be 21 or newer.
-- In the root project, `build` installs a **Git pre-commit hook** that formats and checks your code, and refuses a commit with part of a file staged. It keeps a hook of yours.
+- In the root project, `build` installs a **Git pre-commit hook** that formats and checks your code, and refuses a commit with part of a file staged. It keeps a hook of yours, with [one exception](docs/reference.md#git-hook).
 - **Your POM's license is yours to [declare](docs/reference.md#license):** after 0.7.1 the plugin adds none. With publishing conventions enabled, version 0.7.1 adds MIT even if you declare your own license.
 - Your main code needs a package it can detect. Otherwise, as in a multi-project root, set [`leanish.conventions.basePackage`](docs/reference.md#base-package).
 - With several projects, declare the version once and [apply the plugin](docs/reference.md#multi-project-build) in each Java project, and in the root if you want the hook.

@@ -9,7 +9,6 @@ internal object GithubOwnerResolver {
     private const val GITHUB_GROUP_PREFIX = "io.github."
 
     fun inferFromGroup(groupValue: Any?): String? {
-        // Gradle's "unspecified" group doesn't start with the prefix either.
         val groupText = groupValue?.toString()?.trim()
         if (groupText == null || !groupText.startsWith(GITHUB_GROUP_PREFIX)) {
             return null
