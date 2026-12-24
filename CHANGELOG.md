@@ -6,10 +6,18 @@
 - The `mavenJava` POM no longer names the MIT license by default. If your project relied on that, declare its license in
   the build script before publishing with this version, or the POM will name none (see "Maven Publish conventions" in
   `docs/reference.md`).
+- In a multi-project build with a GitHub owner, a subproject's default POM URL and SCM, and the `GitHubPackages`
+  repository that the plugin adds, now use the root project's name as the GitHub repository. Check that
+  `rootProject.name` is that repository's name. **If a subproject has a GitHub repository of its own, set every value it
+  relied on in its build script before publishing with this version** ("Overriding publishing" in `docs/reference.md`): its POM's
+  `url`, the `url`, `connection` and `developerConnection` of its `scm`, and the `url` of `GitHubPackages`. If it
+  already set only some of them, the others now point to the root project's repository.
 
 ### Fixed
 - The conventions added the MIT license to the `mavenJava` POM, whatever the project's real license, and a license the
   project declared was added next to it. Now the POM has only the licenses the project declares.
+- In a multi-project build, a subproject's POM URL and SCM and its `GitHubPackages` repository used the subproject's name
+  as the GitHub repository (`github.com/acme/sample-core`), which may not exist. They now use the root project's name.
 
 ## 0.7.1
 

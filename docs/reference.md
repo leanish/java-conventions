@@ -205,9 +205,11 @@ The plugin applies `maven-publish` and creates a `mavenJava` publication with yo
 | --- | --- |
 | Name | `project.name` |
 | Description | `project.description`, or else the name |
-| URL and SCM | `https://github.com/<owner>/<project.name>`, when the owner is known |
+| URL and SCM | `https://github.com/<owner>/<rootProject.name>`, when the owner is known |
 | Developer | The [developer properties](#owner-and-developer), when all three have a value |
 | License | You |
+
+Every project of a multi-project build uses the root project's name as its GitHub repository. Does a subproject have a repository of its own? [Override it](#overriding-publishing).
 
 ### License
 
@@ -232,7 +234,7 @@ If you use `apply(plugin = ...)`, for example in a root `subprojects` block, put
 
 The GitHub owner is the first of these that is set: `GITHUB_REPOSITORY_OWNER`, `JAVA_CONVENTIONS_PUBLISHING_GITHUB_OWNER`, `leanish.conventions.publishing.githubOwner`, and the `<owner>` in a `group` such as `io.github.<owner>`.
 
-It fills in any developer field you leave out. With an owner, the plugin adds a `GitHubPackages` Maven repository by default if that name is free when it configures publishing. For the repository it adds, `GITHUB_ACTOR` and `GITHUB_TOKEN` fall back to `gpr.user` and `gpr.key`, respectively. To leave it out, or to declare your own with that name and its own credentials, set `leanish.conventions.publishing.githubPackages.enabled=false`.
+It fills in any developer field you leave out. With an owner, the plugin adds a `GitHubPackages` Maven repository, at `https://maven.pkg.github.com/<owner>/<rootProject.name>`, by default if that name is free when it configures publishing. For the repository it adds, `GITHUB_ACTOR` and `GITHUB_TOKEN` fall back to `gpr.user` and `gpr.key`, respectively. To leave it out, or to declare your own with that name and its own credentials, set `leanish.conventions.publishing.githubPackages.enabled=false`.
 
 A blank `GITHUB_*` variable counts as not set.
 
@@ -249,6 +251,8 @@ publishing.repositories.withType<MavenArtifactRepository>()
 ```
 
 In that case, change the POM's URL or SCM with `.set(...)`, because a `.convention(...)` would be overwritten.
+
+**A subproject with its own GitHub repository** must override all of these: the POM's `url`, the `url`, `connection` and `developerConnection` of its `scm`, and the `url` of `GitHubPackages`.
 
 **Replace it.** Set `leanish.conventions.publishing.enabled=false` and configure `maven-publish` yourself.
 

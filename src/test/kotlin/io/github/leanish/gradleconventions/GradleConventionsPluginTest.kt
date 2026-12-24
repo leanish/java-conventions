@@ -1257,6 +1257,109 @@ class GradleConventionsPluginTest {
     }
 
     @Test
+    fun aSubprojectPublishesUnderTheRootProjectsRepository() {
+        val projectDir = multiProjectBuild("multi-project", githubOwner = "acme")
+
+        val (pom, output) = generateSubprojectPomAndOutput(projectDir)
+
+        assertThat(projectUrl(pom)).isEqualTo("https://github.com/acme/sample")
+        assertThat(scmUrl(pom)).isEqualTo("https://github.com/acme/sample")
+        assertThat(pom)
+            .contains("<name>sample-core</name>")
+            .contains("<connection>scm:git:https://github.com/acme/sample.git</connection>")
+            .contains("<developerConnection>scm:git:ssh://git@github.com/acme/sample.git</developerConnection>")
+        assertThat(output).contains("GitHubPackages URL: https://maven.pkg.github.com/acme/sample\n")
+    }
+
+    @Test
+    fun aSubprojectKeepsARepositoryOfItsOwn() {
+        val projectDir = multiProjectBuild(
+            "multi-project-own-repository",
+            githubOwner = "acme",
+            subprojectScriptTail = """
+                publishing {
+                    publications.named("mavenJava", MavenPublication::class.java) {
+                        pom {
+                            url.set("https://github.com/acme/sample-core")
+                            scm {
+                                url.set("https://github.com/acme/sample-core")
+                                connection.set("scm:git:https://github.com/acme/sample-core.git")
+                                developerConnection.set("scm:git:ssh://git@github.com/acme/sample-core.git")
+                            }
+                        }
+                    }
+                    repositories.named("GitHubPackages", MavenArtifactRepository::class.java) {
+                        setUrl("https://maven.pkg.github.com/acme/sample-core")
+                    }
+                }
+            """.trimIndent(),
+        )
+
+        val (pom, output) = generateSubprojectPomAndOutput(projectDir)
+
+        assertThat(projectUrl(pom)).isEqualTo("https://github.com/acme/sample-core")
+        assertThat(scmUrl(pom)).isEqualTo("https://github.com/acme/sample-core")
+        assertThat(pom)
+            .contains("<connection>scm:git:https://github.com/acme/sample-core.git</connection>")
+            .contains("<developerConnection>scm:git:ssh://git@github.com/acme/sample-core.git</developerConnection>")
+        assertThat(output).contains("GitHubPackages URL: https://maven.pkg.github.com/acme/sample-core\n")
+    }
+
+    @Test
+    fun aSubprojectWithAGroupOwnerPublishesUnderTheRootProjectsRepository() {
+        val projectDir = multiProjectBuild(
+            "multi-project-group-owner",
+            subprojectScriptTail = "group = \"io.github.group-owner\"",
+        )
+
+        val (_, output) = generateSubprojectPomAndOutput(projectDir, "--configuration-cache")
+        projectDir.resolve("sample-core/build/publications").deleteRecursively()
+        val (pom, reusedOutput) = generateSubprojectPomAndOutput(projectDir, "--configuration-cache")
+
+        assertThat(output).contains("GitHubPackages URL: https://maven.pkg.github.com/group-owner/sample\n")
+        assertThat(reusedOutput).contains("Reusing configuration cache.")
+        assertThat(projectUrl(pom)).isEqualTo("https://github.com/group-owner/sample")
+        assertThat(scmUrl(pom)).isEqualTo("https://github.com/group-owner/sample")
+    }
+
+    /** A root project called "sample" whose "sample-core" subproject applies the conventions. */
+    private fun multiProjectBuild(directory: String, githubOwner: String? = null, subprojectScriptTail: String = ""): File {
+        val projectDir = tempDir.resolve(directory).toFile()
+        val owner = githubOwner?.let { "leanish.conventions.publishing.githubOwner=$it\n" }.orEmpty()
+        writeFile(projectDir, "gradle.properties", "leanish.conventions.basePackage=io.github.leanish\n" + owner)
+        writeFile(projectDir, "settings.gradle.kts", "rootProject.name = \"sample\"\ninclude(\"sample-core\")")
+        writeFile(
+            projectDir,
+            "sample-core/build.gradle.kts",
+            """
+            plugins {
+                id("io.github.leanish.java-conventions")
+            }
+
+            version = "1.0.0"
+
+            // Registered after the conventions' own afterEvaluate, so it also sees a repository they add there.
+            afterEvaluate {
+                val repository = publishing.repositories.getByName("GitHubPackages") as MavenArtifactRepository
+                println("GitHubPackages URL: " + repository.url)
+            }
+            """.trimIndent() + "\n\n" + subprojectScriptTail,
+        )
+        return projectDir
+    }
+
+    /** The subproject's generated POM and the build output, with no owner in the environment. */
+    private fun generateSubprojectPomAndOutput(projectDir: File, vararg extraArguments: String): Pair<String, String> {
+        val result = GradleRunner.create()
+            .withProjectDir(projectDir)
+            .withArguments(":sample-core:generatePomFileForMavenJavaPublication", *extraArguments)
+            .withEnvironment(environmentWithoutConventionsOverrides(emptyMap()))
+            .withPluginClasspath()
+            .build()
+        return projectDir.resolve("sample-core/build/publications/mavenJava/pom-default.xml").readText() to result.output
+    }
+
+    @Test
     fun publishingGithubOwnerEnvironmentOverridesProperty() {
         val projectDir = tempDir.resolve("publishing-owner-env-precedence").toFile()
         projectDir.mkdirs()
@@ -1448,10 +1551,15 @@ class GradleConventionsPluginTest {
     }
 
     /** The POM's top-level `project/url`; the SCM URL carries the same value, so a text search can't tell them apart. */
-    private fun projectUrl(pom: String): String {
+    private fun projectUrl(pom: String): String =
+        evaluate(pom, "/*[local-name()='project']/*[local-name()='url']")
+
+    private fun scmUrl(pom: String): String =
+        evaluate(pom, "/*[local-name()='project']/*[local-name()='scm']/*[local-name()='url']")
+
+    private fun evaluate(pom: String, xpath: String): String {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(InputSource(StringReader(pom)))
-        return XPathFactory.newInstance().newXPath()
-            .evaluate("/*[local-name()='project']/*[local-name()='url']", document)
+        return XPathFactory.newInstance().newXPath().evaluate(xpath, document)
     }
 
     @Test
