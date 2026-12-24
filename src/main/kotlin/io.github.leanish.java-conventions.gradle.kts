@@ -381,8 +381,8 @@ tasks.withType<JacocoCoverageVerification>().configureEach {
 
 tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification").configure {
     // JaCoCo skips verification when there is no execution data, so a project with classes and no tests would pass
-    // `check` with its coverage never checked. setOnlyIf replaces JaCoCo's condition, so its execution data check is
-    // repeated here, and any condition set before this one. Conditions a build script adds later still apply.
+    // `check` with its coverage never checked. setOnlyIf replaces every onlyIf condition set before it, JaCoCo's
+    // included, so JaCoCo's execution data check is repeated here. Conditions a build script adds later still apply.
     setOnlyIf("there is execution data or there are classes to verify") { task ->
         val verification = task as JacocoCoverageVerification
         verification.executionData.files.any { it.exists() } ||
