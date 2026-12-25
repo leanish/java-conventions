@@ -285,7 +285,7 @@ plugins.withId("maven-publish") {
 }
 
 private val writeCheckstyleConfig = tasks.register<WriteCheckstyleConfigTask>("writeCheckstyleConfig") {
-    description = "Writes bundled Checkstyle configuration to the build directory"
+    description = "Writes the Checkstyle configuration, the root project's or the bundled one, to the build directory"
     outputDir.set(checkstyleConfigDir)
     val consumerCheckstyleInputFile = rootProject.file("config/checkstyle/checkstyle.xml")
     val consumerSuppressionsInputFile = rootProject.file("config/checkstyle/suppressions.xml")
@@ -453,7 +453,7 @@ if (project == rootProject) {
     }
 
     tasks.register<InstallGitHookTask>("installGitHooks") {
-        description = "Installs the conventions' pre-commit hook, keeping a hook it didn't install or that was edited"
+        description = "Installs the project's pre-commit hook, or else the conventions', keeping a hook it didn't install or that was edited"
         dependsOn(writePreCommitHook)
         onlyIf { gitExists.get() }
         hookFile.set(hookSource)
@@ -465,7 +465,7 @@ if (project == rootProject) {
     }
 
     tasks.register("setupProject") {
-        description = "Sets up the project with git hooks and initial configuration"
+        description = "Installs the pre-commit hook"
         dependsOn("installGitHooks")
 
         doLast {
