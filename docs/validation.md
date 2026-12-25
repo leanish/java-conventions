@@ -3,6 +3,56 @@
 One section per release: its candidates, what each reviewer added, the rough cost per model, and the evidence of the
 real runs. Known limitations are in [coverage-gaps.md](coverage-gaps.md).
 
+## 0.7.2 (2026-12-24)
+
+Released from `v0.7.2-rc.4` (fd2c566) as `v0.7.2` (dc6d1c1), compared with the deployed `v0.7.1`. Published to the
+Gradle Plugin Portal and, from the tag, to GitHub Packages.
+
+### Candidates
+
+- **rc.1** (93a7b81): the POM no longer names the MIT license by default, plus shorter docs.
+- **rc.2** (6508ccb): rc.1 plus #166, which narrows three promises the shorter docs made too broad.
+- **rc.3** (ce57884): rc.2 plus #167, which corrects what #166 said about your own `GitHubPackages` repository.
+- **rc.4** (fd2c566): rc.3 plus #158, which makes every project of a build use the root project's GitHub repository.
+
+### Reviews per candidate
+
+Astra wasn't used: with the owner's OK, Sol did the last review too, in the thread of its unprimed review.
+
+- **rc.1.** Three Haiku reviewers: no blocker. Sol, unprimed: the docs promised too much about Error Prone, turning PIT
+  off and the Git hook. Fixed in #166.
+- **rc.2.** Haiku: no blocker. Sol, unprimed: the sentence #166 added about `GitHubPackages` was false in GitHub
+  Actions, and two others were imprecise. Fixed in #167.
+- **rc.3.** Haiku: no blocker. Sol, in both reviews: this repository's newer supply-chain gate is weaker in two cases
+  (below). It agreed to keep it after seeing that the older gate had missed a real advisory here.
+- **rc.4.** Haiku: no blocker; one reviewer reported a failing test that passes. Sol, unprimed: one sentence on
+  generated code is too broad. It called that a blocker, then minor in the last review, which approved the release.
+
+### The supply-chain gate
+
+This repository's CI moved from gate v0.11.1 to v0.12.2. Nothing published by the plugin includes it. When only a
+dependency's own repository publishes an advisory, the new gate warns instead of failing in two cases:
+
+- a full scan (pushes to `main` and the daily run);
+- a PR that leaves the affected version where it was, when the advisory is tagged as malware.
+
+A PR that adds the affected version still fails. The new gate also matches advisories that name an action's
+subdirectory, such as GHSA-chpw-2mqm-95cc, which v0.11.1 missed and #144 fixed by hand.
+
+### Rough cost
+
+- Haiku: about 640K tokens (three reviewers, four candidates).
+- Sol, high effort: about 21M input tokens in four threads, mostly cached.
+
+### Real runs
+
+- `./gradlew check` on every candidate and on the release PR, and the full CI on rc.4 and the release PR.
+- `check` in three adopters on rc.4, from Maven local: 467, 203 and 356 tests, none skipped. Each of their POMs names one
+  license and the right repository.
+- A small consumer without a declared license, and with Apache-2.0. The 0.7.1 POM names MIT, and both; the 0.7.2 POM
+  names none, and only Apache-2.0. Repeated after publishing, with the plugin from the Portal.
+- The "Publishing GitHub Packages" run from `v0.7.2` (Actions run 51685476550) passed all its jobs.
+
 ## 0.7.1 (2026-12-22)
 
 Released from `v0.7.1-rc.1` (1a7eb6a) as `v0.7.1` (8318ee7), compared with the deployed `v0.7.0`. Published to the
