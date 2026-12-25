@@ -10,6 +10,8 @@ plugins {
 
 It's on the [Gradle Plugin Portal](https://plugins.gradle.org/plugin/io.github.leanish.java-conventions).
 
+**Why it exists:** to raise the quality bar across all our projects with one shared build setup that catches mistakes early and guides whoever writes the code, developers and AI coding agents alike. It's what powers our own Java projects.
+
 ## What that line gives you
 
 | You want | You get |
