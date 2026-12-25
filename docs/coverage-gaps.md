@@ -11,7 +11,7 @@ Found by the 0.7.2 release reviews and accepted.
   Spotless task, when projects build in parallel. One project's `clean` closes class loaders that another's formatting
   is using. 0.7.1 has it too. Run `clean` in its own command first.
 - **Error Prone warnings in generated code** are off only in code marked with a `@Generated` annotation it recognizes.
-  Code without one can still get warnings. The reference says it too broadly.
+  Code without one can still get warnings.
 - **The bundled Git hook** checks only the `main` and `test` source sets with Checkstyle. `check` covers the others.
 - **This repository's tests.** The documented-version test checks only plugin declarations with a literal version. The
   test that reuses the configuration cache checks the POM, but not the `GitHubPackages` URL.

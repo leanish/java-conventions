@@ -144,7 +144,7 @@ For one vendor's JDK, add `vendor.set(JvmVendorSpec.ADOPTIUM)` inside `toolchain
 
 ## Error Prone
 
-NullAway findings are errors, and they cover the [base package](#base-package). Warnings in generated code are off. By default, Error Prone doesn't run on `compileTestJava`, or on a `JavaCompile` task you register yourself.
+NullAway findings are errors, and they cover the [base package](#base-package). Warnings are off in generated code, if it has a `@Generated` annotation that Error Prone recognizes. By default, Error Prone doesn't run on `compileTestJava`, or on a `JavaCompile` task you register yourself.
 
 ## Checkstyle and formatting
 
@@ -236,7 +236,7 @@ If you use `apply(plugin = ...)`, for example in a root `subprojects` block, put
 
 The GitHub owner is the first of these that is set: `GITHUB_REPOSITORY_OWNER`, `JAVA_CONVENTIONS_PUBLISHING_GITHUB_OWNER`, `leanish.conventions.publishing.githubOwner`, and the `<owner>` in a `group` such as `io.github.<owner>`.
 
-It fills in any developer field you leave out. With an owner, the plugin adds a `GitHubPackages` Maven repository, at `https://maven.pkg.github.com/<owner>/<rootProject.name>`, by default if that name is free when it configures publishing. For the repository it adds, `GITHUB_ACTOR` and `GITHUB_TOKEN` fall back to `gpr.user` and `gpr.key`, respectively. To leave it out, or to declare your own with that name and its own credentials, set `leanish.conventions.publishing.githubPackages.enabled=false`.
+It fills in any developer field you leave out. The plugin adds this developer next to any that your build declares in the POM. With an owner, the plugin adds a `GitHubPackages` Maven repository, at `https://maven.pkg.github.com/<owner>/<rootProject.name>`, by default if that name is free when it configures publishing. For the repository it adds, `GITHUB_ACTOR` and `GITHUB_TOKEN` fall back to `gpr.user` and `gpr.key`, respectively. To leave it out, or to declare your own with that name and its own credentials, set `leanish.conventions.publishing.githubPackages.enabled=false`.
 
 A blank `GITHUB_*` variable counts as not set.
 
@@ -272,7 +272,7 @@ components.named<AdhocComponentWithVariants>("java") {
 
 ## Git hook
 
-In the root project, `build` runs `installGitHooks`, and so does `setupProject`. Before each commit, the bundled hook runs `spotlessApply` and Checkstyle on your working copy. Then it refuses the commit if a staged file differs from it, because formatting changed the file or part of it is unstaged. It never stages anything: review, `git add`, commit again.
+In the root project, `build` runs `installGitHooks`, and so does `setupProject`. Before each commit, the bundled hook runs `./gradlew spotlessApply`, and then `checkstyleMain` and `checkstyleTest`, on your working copy. Only `check` covers other source sets with Checkstyle. Then it refuses the commit if a staged file differs from it, because formatting changed the file or part of it is unstaged. It never stages anything: review, `git add`, commit again.
 
 To commit only part of a file, stash the rest or use `git commit --no-verify`.
 
@@ -280,7 +280,7 @@ To commit only part of a file, stash the rest or use `git commit --no-verify`.
 
 **Your own hook is safe.** The plugin keeps a hook that it didn't install, or that you edited, and warns you. The exception is a hook identical to the one it would install, or to an old one of the plugin's: it may take that one over, making it executable and replacing it, now or later. To switch to the plugin's, delete `pre-commit` from the hooks directory and run `./gradlew installGitHooks`. `pre-commit.java-conventions.sha256`, next to the hook, records what was installed.
 
-**Where:** the directory Git uses, so `git` must be on the `PATH`; if the lookup fails, you get a warning and no hook. Linked worktrees share the main repository's hooks. If `core.hooksPath` is set, even globally, nothing is installed. Set your own if worktrees need separate hooks.
+**Where:** the directory Git uses, so `git` must be on the `PATH`; if the lookup fails, you get a warning and no hook. The root project must be at the top of the repository, where `.git` is: a build in a subdirectory gets no hook. Linked worktrees share the main repository's hooks. If `core.hooksPath` is set, even globally, nothing is installed. Set your own if worktrees need separate hooks.
 
 ## Plugin project CI (maintainers)
 
@@ -318,7 +318,7 @@ uses: leanish/java-conventions/.github/workflows/publishing-github-packages.yml@
 - run its own checks first;
 - grant `contents: read` and `packages: write`;
 - set `concurrency`, so that one publish runs at a time;
-- set the version on the root project;
+- set the version on the root project, as `X.Y.Z` or `X.Y.Z-SNAPSHOT`: any other form fails;
 - declare a Maven repository called `Staging` at `build/publication-staging`.
 
 **What to expect:**
