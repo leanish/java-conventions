@@ -10,7 +10,7 @@ plugins {
 
 It's on the [Gradle Plugin Portal](https://plugins.gradle.org/plugin/io.github.leanish.java-conventions).
 
-**Why it exists:** to hold every project to the highest quality possible, with one shared setup that they all follow. It also gives you a clean development environment that guides whoever writes the code, coding agents included. Our own Java projects use it.
+**Why it exists:** to raise the quality bar across all our projects with one shared build setup that catches mistakes early and guides whoever writes the code, developers and AI coding agents alike. It's what powers our own Java projects.
 
 ## What that line gives you
 
