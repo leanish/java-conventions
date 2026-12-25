@@ -3,6 +3,8 @@
  * Licensed under the MIT License.
  * See LICENSE file in the project root for full license information.
  */
+import com.diffplug.gradle.spotless.SpotlessDiagnoseTask
+import com.diffplug.gradle.spotless.SpotlessTask
 import info.solidsoft.gradle.pitest.PitestPluginExtension
 import io.github.leanish.gradleconventions.ConventionProperties.GITHUB_ACTOR_ENV
 import io.github.leanish.gradleconventions.ConventionProperties.GITHUB_PACKAGES_KEY
@@ -25,6 +27,7 @@ import io.github.leanish.gradleconventions.stringProperty
 import net.ltgt.gradle.errorprone.errorprone
 import org.gradle.api.plugins.quality.CheckstyleExtension
 import org.gradle.process.ProcessExecutionException
+import java.util.concurrent.Callable
 
 plugins {
     java
@@ -139,6 +142,17 @@ spotless {
         }
     }
 }
+
+// In each project with Spotless, clean closes the formatter class loaders that Spotless shares across the build, but Spotless
+// orders its tasks only after their own project's clean: in a parallel build, another project's clean breaks a running format
+// with a NoClassDefFoundError (https://github.com/diffplug/spotless/issues/3067). Delete this once Spotless fixes it.
+val cleansThatCloseFormatters = Callable {
+    rootProject.allprojects
+        .filter { it.pluginManager.hasPlugin("com.diffplug.spotless") }
+        .map { it.tasks.named(BasePlugin.CLEAN_TASK_NAME) }
+}
+tasks.withType<SpotlessTask>().configureEach { mustRunAfter(cleansThatCloseFormatters) }
+tasks.withType<SpotlessDiagnoseTask>().configureEach { mustRunAfter(cleansThatCloseFormatters) }
 
 if (publishingConventionsEnabled.get()) {
     pluginManager.apply("maven-publish")

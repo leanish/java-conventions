@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+- In a parallel multi-project build, `clean` and `check` in one command (`./gradlew clean check`) could fail at random with
+  `NoClassDefFoundError` lint errors on valid Java files: one project's `clean` closed the class loaders another project's
+  Spotless was using ([diffplug/spotless#3067](https://github.com/diffplug/spotless/issues/3067)). Now, when they run in
+  the same command, Spotless' check, apply and diagnose wait for the `clean` of every project that uses Spotless, except
+  some reached only through a dependency with `--configure-on-demand` (see "Checkstyle and formatting" in
+  `docs/reference.md`).
+
 ## 0.7.2 - 2026-12-24
 
 ### Upgrading from 0.7.1
