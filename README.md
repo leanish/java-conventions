@@ -10,6 +10,8 @@ plugins {
 
 It's on the [Gradle Plugin Portal](https://plugins.gradle.org/plugin/io.github.leanish.java-conventions).
 
+**Why it exists:** to have the same build setup in every project, kept in one place instead of copied into each one. It also gives you a clean development environment that guides whoever writes the code, coding agents included. Our own Java projects use it.
+
 ## What that line gives you
 
 | You want | You get |
