@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+- In a parallel multi-project build, `clean` and `check` in one command (`./gradlew clean check`) could fail at random with
+  `NoClassDefFoundError` lint errors on sound files: one project's `clean` closed the class loaders another project's
+  Spotless was using ([diffplug/spotless#3067](https://github.com/diffplug/spotless/issues/3067)). Now Spotless formats
+  only after every project's `clean`.
+
+## 0.7.2 - 2026-12-24
+
 ### Upgrading from 0.7.1
 - The `mavenJava` POM no longer names the MIT license by default. If your project relied on that, declare its license in
   the build script before publishing with this version, or the POM will name none (see "Maven Publish conventions" in
@@ -18,10 +26,6 @@
   project declared was added next to it. Now the POM has only the licenses the project declares.
 - In a multi-project build, a subproject's POM URL and SCM and its `GitHubPackages` repository used the subproject's name
   as the GitHub repository (`github.com/acme/sample-core`), which may not exist. They now use the root project's name.
-- In a parallel multi-project build, `clean` and `check` in one command (`./gradlew clean check`) could fail at random with
-  `NoClassDefFoundError` lint errors on sound files: one project's `clean` closed the class loaders another project's
-  Spotless was using ([diffplug/spotless#3067](https://github.com/diffplug/spotless/issues/3067)). Now Spotless formats
-  only after every project's `clean`.
 
 ## 0.7.1
 
