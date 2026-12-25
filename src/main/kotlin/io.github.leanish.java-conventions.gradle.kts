@@ -143,16 +143,16 @@ spotless {
     }
 }
 
-// Every project's clean closes the formatter class loaders that Spotless shares across the build, but Spotless orders its
-// tasks only after their own project's clean: in a parallel build, another project's clean breaks a running format with a
-// NoClassDefFoundError (https://github.com/diffplug/spotless/issues/3067). Delete this once Spotless fixes it.
-val cleanOfEveryProject = Callable {
+// In each project with Spotless, clean closes the formatter class loaders that Spotless shares across the build, but Spotless
+// orders its tasks only after their own project's clean: in a parallel build, another project's clean breaks a running format
+// with a NoClassDefFoundError (https://github.com/diffplug/spotless/issues/3067). Delete this once Spotless fixes it.
+val cleansThatCloseFormatters = Callable {
     rootProject.allprojects
-        .filter { BasePlugin.CLEAN_TASK_NAME in it.tasks.names }
+        .filter { it.pluginManager.hasPlugin("com.diffplug.spotless") }
         .map { it.tasks.named(BasePlugin.CLEAN_TASK_NAME) }
 }
-tasks.withType<SpotlessTask>().configureEach { mustRunAfter(cleanOfEveryProject) }
-tasks.withType<SpotlessDiagnoseTask>().configureEach { mustRunAfter(cleanOfEveryProject) }
+tasks.withType<SpotlessTask>().configureEach { mustRunAfter(cleansThatCloseFormatters) }
+tasks.withType<SpotlessDiagnoseTask>().configureEach { mustRunAfter(cleansThatCloseFormatters) }
 
 if (publishingConventionsEnabled.get()) {
     pluginManager.apply("maven-publish")

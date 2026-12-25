@@ -3167,67 +3167,46 @@ class GradleConventionsPluginTest {
     }
 
     @Test
-    fun spotlessWaitsForTheCleanOfEveryProject() {
-        val projectDir = tempDir.resolve("spotless-after-every-clean").toFile()
+    fun spotlessWaitsForTheCleanOfEveryProjectWithSpotless() {
+        val projectDir = tempDir.resolve("spotless-after-clean").toFile()
         projectDir.mkdirs()
         writeRequiredConventionsProperties(projectDir)
 
         writeFile(
             projectDir,
             "settings.gradle.kts",
-            "rootProject.name = \"spotless-after-every-clean\"\ninclude(\"formatted\", \"slow-clean\", \"no-clean\")",
+            "rootProject.name = \"spotless-after-clean\"\ninclude(\"formatted\", \"other\", \"without-spotless\")",
         )
-        writeFile(
-            projectDir,
-            "formatted/build.gradle.kts",
-            """
-            plugins {
-                id("io.github.leanish.java-conventions")
-            }
-
-            tasks.named("spotlessJava") {
-                doFirst {
-                    println("formatting")
+        for (project in listOf("formatted", "other")) {
+            writeFile(
+                projectDir,
+                "$project/build.gradle.kts",
+                """
+                plugins {
+                    id("io.github.leanish.java-conventions")
                 }
-            }
-            """.trimIndent(),
-        )
-        // Long enough for the other project's format to start first if nothing orders it.
-        writeFile(
-            projectDir,
-            "slow-clean/build.gradle.kts",
-            """
-            plugins {
-                id("io.github.leanish.java-conventions")
-            }
-
-            tasks.named("clean") {
-                doLast {
-                    Thread.sleep(3_000)
-                    println("slow clean finished")
-                }
-            }
-            """.trimIndent(),
-        )
-        writeFile(projectDir, "no-clean/build.gradle.kts", "")
-        writeFile(
-            projectDir,
-            "formatted/src/main/java/io/github/leanish/sample/Sample.java",
-            "package io.github.leanish.sample;\n\npublic class Sample {\n}\n",
-        )
-
-        // The second run takes the task order from the configuration cache.
-        for (configurationCache in listOf("stored", "reused")) {
-            val result = GradleRunner.create()
-                .withProjectDir(projectDir)
-                .withArguments("clean", "spotlessCheck", "--parallel", "--max-workers=4", "--configuration-cache")
-                .withPluginClasspath()
-                .build()
-
-            assertThat(result.output)
-                .contains("Configuration cache entry $configurationCache.")
-                .containsSubsequence("slow clean finished", "formatting")
+                """.trimIndent(),
+            )
         }
+        writeFile(projectDir, "without-spotless/build.gradle.kts", "")
+
+        // One worker runs the tasks in the requested order unless something orders them.
+        fun run(task: String, configurationCache: String) = GradleRunner.create()
+            .withProjectDir(projectDir)
+            .withArguments(":formatted:$task", ":other:clean", "--max-workers=1", configurationCache)
+            .withPluginClasspath()
+            .build()
+
+        // The second run takes the order from the configuration cache.
+        for (entry in listOf("stored", "reused")) {
+            val check = run("spotlessCheck", "--configuration-cache")
+            assertThat(check.output).contains("Configuration cache entry $entry.")
+            assertThat(check.tasks.map { it.path }).containsSubsequence(":other:clean", ":formatted:spotlessJava")
+        }
+
+        // Spotless' diagnose doesn't support the configuration cache.
+        val diagnose = run("spotlessDiagnose", "--no-configuration-cache")
+        assertThat(diagnose.tasks.map { it.path }).containsSubsequence(":other:clean", ":formatted:spotlessJavaDiagnose")
     }
 
     private fun writePitestPresenceBuild(projectDir: File) {
