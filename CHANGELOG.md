@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.7.2 - 2026-12-24
 
 ### Upgrading from 0.7.1
