@@ -103,8 +103,9 @@ Each point is detailed in the entries below.
   (`additionalClassDirs` included) contain loose `.class` files; JARs given as class input don't count for this.
   JaCoCo skipped it when there was no execution data, so a project with classes and no tests passed `check` without
   its coverage being checked; it now fails at 0 % coverage. To keep such a project passing, add tests, lower its
-  minimum to `0` ("Override patterns" in `docs/reference.md`), or disable `jacocoTestCoverageVerification`
-  there. Classes with no measurable instructions (interfaces with only abstract methods, for example) have nothing to measure and pass.
+  minimum to `0` ("Override patterns" in `docs/reference.md`), or set `enabled = false` on
+  `jacocoTestCoverageVerification` there. Classes with no measurable instructions (interfaces with only abstract
+  methods, for example) have nothing to measure and pass.
   With execution data it runs as before; without it, projects without loose classes still skip it, and so do other
   `JacocoCoverageVerification` tasks. The conventions replace the
   task's run condition, so a condition another plugin or the build put on it earlier no longer applies; one added
