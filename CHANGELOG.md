@@ -103,8 +103,9 @@ Each point is detailed in the entries below.
   (`additionalClassDirs` included) contain loose `.class` files; JARs given as class input don't count for this.
   JaCoCo skipped it when there was no execution data, so a project with classes and no tests passed `check` without
   its coverage being checked; it now fails at 0 % coverage. To keep such a project passing, add tests, lower its
-  minimum to `0` (README, "Override existing values"), or disable `jacocoTestCoverageVerification` there. Classes with
-  no measurable instructions (interfaces with only abstract methods, for example) have nothing to measure and pass.
+  minimum to `0` (see "Override patterns" in `docs/reference.md`), or set `enabled = false` on the
+  `jacocoTestCoverageVerification` task. Classes with no measurable instructions (interfaces with only abstract
+  methods, for example) have nothing to measure and pass.
   With execution data it runs as before; without it, projects without loose classes still skip it, and so do other
   `JacocoCoverageVerification` tasks. The conventions replace the
   task's run condition, so a condition another plugin or the build put on it earlier no longer applies; one added
@@ -113,7 +114,8 @@ Each point is detailed in the entries below.
   matched nothing: its pattern had doubled backslashes. It is now an import-aware `IllegalImport` check (id
   `jacksonTwoImport`) that flags ordinary and static imports of them, indented or split over lines included
   (`com.fasterxml.jackson.annotation` stays allowed). Builds that passed with such imports fail `checkstyleMain` or
-  `checkstyleTest` until they move to `tools.jackson.*`, or suppress the rule (see README).
+  `checkstyleTest` until they move to `tools.jackson.*`, or suppress the rule (see "Checkstyle and formatting" in
+  `docs/reference.md`).
 - The plugin no longer declares commonmark core on consumers' Error Prone classpath next to
   `commonmark-ext-gfm-tables`. The tables extension `0.31.0` depends on core `0.31.0`, so core still resolves to
   `0.31.0` by default; the separate declaration was redundant, and this repository had already stopped mirroring it.
