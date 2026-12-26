@@ -29,6 +29,12 @@
 - In a multi-project build, a subproject's POM URL and SCM and its `GitHubPackages` repository used the subproject's name
   as the GitHub repository (`github.com/acme/sample-core`), which may not exist. They now use the root project's name.
 
+### Added
+- The reusable publishing workflow can also send a release to Maven Central, with `maven-central: true`: it signs the
+  files it built, uploads them as one deployment and waits until Maven Central has validated it. A person publishes it
+  from Maven Central's portal. It needs a `maven-central` environment in the calling repository (see "Plugin project CI"
+  in `docs/reference.md`).
+
 ## 0.7.1
 
 ### Changed

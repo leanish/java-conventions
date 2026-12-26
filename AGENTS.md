@@ -74,7 +74,7 @@ Any behavior change requires tests in `src/test/kotlin/io/github/leanish/gradlec
 
 Before finishing work, run:
 
-- `./gradlew check`
+- `./gradlew check` (the publishing workflow's tests need bash 4 or later, GnuPG, zip, curl, python3 and `md5sum`, `sha1sum`, `sha256sum` and `sha512sum` on the `PATH`)
 
 ## Release Checklist
 

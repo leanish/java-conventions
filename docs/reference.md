@@ -303,7 +303,7 @@ The `convention*` configurations, such as `conventionCheckstyle`, repeat what th
 
 ### Reusable publishing workflow
 
-`publishing-github-packages.yml` publishes a Gradle build to the calling repository's GitHub Packages, and Gradle never holds a write token. One job builds with read-only access; another, which runs no repository code, uploads the result.
+`publishing-github-packages.yml` publishes a Gradle build to the calling repository's GitHub Packages, and optionally to [Maven Central](#maven-central), and Gradle never holds a write token. One job builds with read-only access; others, which run no repository code, upload the result.
 
 ```yaml
 uses: leanish/java-conventions/.github/workflows/publishing-github-packages.yml@<full commit SHA>
@@ -313,6 +313,7 @@ uses: leanish/java-conventions/.github/workflows/publishing-github-packages.yml@
 | --- | --- |
 | `coordinates` (required) | Repository paths such as `io/github/leanish/sqs-codec`, separated by spaces or lines. One that ends in `.gradle.plugin` is a plugin marker, with only a POM |
 | `java-versions` | JDKs to install, one per line; the last one runs Gradle. Default `25` |
+| `maven-central` | `true` also sends a release to [Maven Central](#maven-central). Default `false` |
 
 **The caller must:**
 - run its own checks first;
@@ -327,4 +328,38 @@ uses: leanish/java-conventions/.github/workflows/publishing-github-packages.yml@
 - If an upload stops halfway, re-run the `publish` job. It skips identical files and fails on different ones. The built files are kept for 30 days.
 - An older SNAPSHOT build doesn't replace a newer one, as long as one publish runs at a time.
 - Code in the build job can read any package its token can.
-- Green means the files are in the registry. It doesn't check that a consumer can resolve them.
+- Green means the files are in GitHub Packages and, with `maven-central`, validated in Maven Central and waiting for a person to publish them. It doesn't check that a consumer can resolve them.
+
+#### Maven Central
+
+With `maven-central: true`, the `central` job takes the same built files, signs them, uploads them as one deployment and waits until Maven Central has validated it. **A person then publishes it from the [Portal](https://central.sonatype.com/publishing/deployments), which can't be undone.**
+
+The job runs only on a dispatch from a tag, so a SNAPSHOT is never sent, and it refuses plugin markers.
+
+**Set it up in this order**, in the calling repository:
+
+1. **Limit who can use the secrets.** Add a tag ruleset where only whoever may publish creates, moves or deletes `v*` tags, and a `maven-central` environment limited to those tags. A workflow in any commit that such a tag names can use the key and the token, and the token can also publish.
+2. **Fill in the environment:**
+
+   | Kind | Name | Value |
+   | --- | --- | --- |
+   | Secret | `MAVEN_CENTRAL_USERNAME` | The user name of a Portal user token |
+   | Secret | `MAVEN_CENTRAL_PASSWORD` | That token's password |
+   | Secret | `MAVEN_SIGNING_KEY` | The armored secret key |
+   | Secret | `MAVEN_SIGNING_PASSPHRASE` | The key's passphrase |
+   | Variable | `MAVEN_SIGNING_FINGERPRINT` | The key's 40 hexadecimal digits, in uppercase |
+
+   The primary key itself signs, so it must be able to: Maven Central doesn't accept a subkey's signature.
+3. **Pass the four secrets by name.** Without that, the job gets them empty and fails:
+
+   ```yaml
+   with:
+     maven-central: true
+   secrets:
+     MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+     MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+     MAVEN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
+     MAVEN_SIGNING_PASSPHRASE: ${{ secrets.MAVEN_SIGNING_PASSPHRASE }}
+   ```
+
+**If it fails,** look for the deployment in the Portal before you run the job again, by its id or its name (`widget-1.2.3` for `acme/widget`). Each run uploads once and never retries, but running it again uploads again.
