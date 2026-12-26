@@ -288,7 +288,7 @@ To commit only part of a file, stash the rest or use `git commit --no-verify`.
 | --- | --- |
 | `ci.yml` | Builds with a JDK 17 toolchain; Gradle and the tests run on JDK 25 |
 | `testing-legacy-jdk.yml` | Runs the tests on JDK 17 and 21, with `-PjavaConventions.runtimeJdkVersion=<version>` (only for this project) |
-| `supply-chain.yml` | Runs the [leanish-development](https://github.com/leanish/leanish-development) gate: it fails a PR that adds known vulnerabilities, very recent versions or unpinned actions, and scans `main` on every push and daily |
+| `supply-chain.yml` | Runs the [leanish-development](https://github.com/leanish/leanish-development) gate. It checks PRs for new vulnerabilities, enforces the release-age policy and cooldown, and requires new or changed GitHub action references to be pinned. It scans `main` on every push and daily |
 | `publishing-github.yml` | Runs the first two, and if they pass, publishes the plugin with the reusable workflow below |
 
 Packages and actions trusted in `.github/supply-chain.json` skip the wait for recent versions. An open PR is only checked by the gate when it's opened, updated, edited, reopened or re-run. `.github/dependency-floors.json` records the Guava floor for it.
