@@ -285,7 +285,7 @@ plugins.withId("maven-publish") {
 }
 
 private val writeCheckstyleConfig = tasks.register<WriteCheckstyleConfigTask>("writeCheckstyleConfig") {
-    description = "Writes the Checkstyle configuration, the root project's or the bundled one, to the build directory"
+    description = "Writes the Checkstyle configuration to the build directory: the root project's files, and the bundled ones for those it lacks"
     outputDir.set(checkstyleConfigDir)
     val consumerCheckstyleInputFile = rootProject.file("config/checkstyle/checkstyle.xml")
     val consumerSuppressionsInputFile = rootProject.file("config/checkstyle/suppressions.xml")
