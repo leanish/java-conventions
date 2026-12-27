@@ -144,7 +144,7 @@ For one vendor's JDK, add `vendor.set(JvmVendorSpec.ADOPTIUM)` inside `toolchain
 
 ## Error Prone
 
-NullAway findings are errors, and they cover the [base package](#base-package). Warnings in generated code are off. By default, Error Prone doesn't run on `compileTestJava`, or on a `JavaCompile` task you register yourself.
+NullAway findings are errors, and they cover the [base package](#base-package). Error Prone suppresses warnings in classes marked with a `@Generated` annotation it recognizes. By default, Error Prone doesn't run on `compileTestJava`, or on a `JavaCompile` task you register yourself.
 
 ## Checkstyle and formatting
 
@@ -154,7 +154,7 @@ The bundled rules reject Jackson 2 imports (`com.fasterxml.jackson.core` and `.d
 
 **Spotless** removes unused imports and trailing whitespace, ends files with a newline and sorts imports: static ones first, then `java`, `javax`, `org`, `com` and the rest. That's the order the bundled Checkstyle rules expect, so `./gradlew spotlessApply` fixes it whatever your IDE does. With a `checkstyle.xml` of your own, the plugin doesn't sort imports: add `importOrder(...)` to match it.
 
-When `clean` runs in the same command, as in `./gradlew clean check`, Spotless' check, apply and diagnose wait for the `clean` of every project that uses Spotless, so parallel builds are safe. The exception is `--configure-on-demand`: a `clean` that runs only because another task depends on it may not be ordered.
+When `clean` runs in the same command, as in `./gradlew clean check`, Spotless' check, apply and diagnose in the projects with this plugin wait for the `clean` of every project that uses Spotless. Otherwise they could fail at random in a parallel build. Run `clean` on its own first in the two cases this doesn't cover: a project that uses Spotless without this plugin and, with `--configure-on-demand`, a `clean` that runs only because another task depends on it.
 
 **License headers:** if the root project has a `LICENSE_HEADER` file, Spotless puts it at the top of the Java files it formats, except `package-info.java` and `module-info.java`. No file, no header.
 
@@ -272,7 +272,7 @@ components.named<AdhocComponentWithVariants>("java") {
 
 ## Git hook
 
-In the root project, `build` runs `installGitHooks`, and so does `setupProject`. Before each commit, the bundled hook runs `spotlessApply` and Checkstyle on your working copy. Then it refuses the commit if a staged file differs from it, because formatting changed the file or part of it is unstaged. It never stages anything: review, `git add`, commit again.
+In the root project, `build` runs `installGitHooks`, and so does `setupProject`. Before each commit, the bundled hook runs `spotlessApply` on your working copy, then Checkstyle on its `main` and `test` source sets. Then it refuses the commit if a staged file differs from it, because formatting changed the file or part of it is unstaged. It never stages anything: review, `git add`, commit again.
 
 To commit only part of a file, stash the rest or use `git commit --no-verify`.
 
