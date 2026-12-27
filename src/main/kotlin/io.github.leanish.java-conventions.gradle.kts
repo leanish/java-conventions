@@ -447,7 +447,7 @@ if (project == rootProject) {
     }
 
     tasks.register<InstallGitHookTask>("installGitHooks") {
-        description = "Installs the project's pre-commit hook, or else the conventions'. Keeps one it didn't install or that was edited, unless it's identical to one of these or to an old one of the conventions'"
+        description = "Installs the project's pre-commit hook, or else the conventions'. Keeps a hook it didn't install or that was edited, with the exceptions under \"Git hook\" in the reference"
         dependsOn(writePreCommitHook)
         onlyIf { gitExists.get() }
         hookFile.set(hookSource)
