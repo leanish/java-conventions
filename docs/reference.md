@@ -154,7 +154,12 @@ The bundled rules reject Jackson 2 imports (`com.fasterxml.jackson.core` and `.d
 
 **Spotless** removes unused imports and trailing whitespace, ends files with a newline and sorts imports: static ones first, then `java`, `javax`, `org`, `com` and the rest. That's the order the bundled Checkstyle rules expect, so `./gradlew spotlessApply` fixes it whatever your IDE does. With a `checkstyle.xml` of your own, the plugin doesn't sort imports: add `importOrder(...)` to match it.
 
-When `clean` runs in the same command, as in `./gradlew clean check`, Spotless' check, apply and diagnose in the projects with this plugin wait for the `clean` of every project that uses Spotless. Otherwise they could fail at random in a parallel build. Run `clean` on its own first in the two cases this doesn't cover: a project that uses Spotless without this plugin and, with `--configure-on-demand`, a `clean` that runs only because another task depends on it.
+When `clean` runs in the same command, as in `./gradlew clean check`, Spotless' check, apply and diagnose in the projects with this plugin wait for the `clean` of every project in the build that uses Spotless. Otherwise they could fail at random in a parallel build. Two cases aren't covered:
+
+- A project that uses Spotless without this plugin doesn't wait for the others. Run `clean` in its own command first.
+- With `--configure-on-demand`, a `clean` that runs only because another task depends on it may not be waited for. Leave that option off.
+
+In a project that uses Spotless, `clean` can't depend on the Spotless tasks of another project with this plugin, directly or through `check`: each would wait for the other, and Gradle fails with a circular dependency.
 
 **License headers:** if the root project has a `LICENSE_HEADER` file, Spotless puts it at the top of the Java files it formats, except `package-info.java` and `module-info.java`. No file, no header.
 
