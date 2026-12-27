@@ -3164,7 +3164,7 @@ class GradleConventionsPluginTest {
         writeFile(
             projectDir,
             "settings.gradle.kts",
-            "rootProject.name = \"spotless-after-clean\"\ninclude(\"formatted\", \"other\", \"without-spotless\")",
+            "rootProject.name = \"spotless-after-clean\"\ninclude(\"formatted\", \"other\", \"spotless-alone\", \"without-spotless\")",
         )
         for (project in listOf("formatted", "other")) {
             writeFile(
@@ -3177,25 +3177,30 @@ class GradleConventionsPluginTest {
                 """.trimIndent(),
             )
         }
+        writeFile(projectDir, "spotless-alone/build.gradle.kts", "plugins { id(\"com.diffplug.spotless\") }")
         writeFile(projectDir, "without-spotless/build.gradle.kts", "")
 
         // One worker runs the tasks in the requested order unless something orders them.
         fun run(task: String, configurationCache: String) = GradleRunner.create()
             .withProjectDir(projectDir)
-            .withArguments(":formatted:$task", ":other:clean", "--max-workers=1", configurationCache)
+            .withArguments(":formatted:$task", ":other:clean", ":spotless-alone:clean", "--max-workers=1", configurationCache)
             .withPluginClasspath()
             .build()
 
         // The second run takes the order from the configuration cache.
-        for (entry in listOf("stored", "reused")) {
-            val check = run("spotlessCheck", "--configuration-cache")
-            assertThat(check.output).contains("Configuration cache entry $entry.")
-            assertThat(check.tasks.map { it.path }).containsSubsequence(":other:clean", ":formatted:spotlessJava")
+        for (task in listOf("spotlessCheck", "spotlessApply")) {
+            for (entry in listOf("stored", "reused")) {
+                val result = run(task, "--configuration-cache")
+                assertThat(result.output).contains("Configuration cache entry $entry.")
+                assertThat(result.tasks.map { it.path }).containsSubsequence(":other:clean", ":formatted:spotlessJava")
+                assertThat(result.tasks.map { it.path }).containsSubsequence(":spotless-alone:clean", ":formatted:spotlessJava")
+            }
         }
 
         // Spotless' diagnose doesn't support the configuration cache.
         val diagnose = run("spotlessDiagnose", "--no-configuration-cache")
         assertThat(diagnose.tasks.map { it.path }).containsSubsequence(":other:clean", ":formatted:spotlessJavaDiagnose")
+        assertThat(diagnose.tasks.map { it.path }).containsSubsequence(":spotless-alone:clean", ":formatted:spotlessJavaDiagnose")
     }
 
     private fun writePitestPresenceBuild(projectDir: File) {
