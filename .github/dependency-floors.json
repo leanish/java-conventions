@@ -1,17 +1,3 @@
 {
-  "floors": [
-    {
-      "ecosystem": "Maven",
-      "package": "com.google.guava:guava",
-      "version": "33.8.0-jre",
-      "declaredIn": "build.gradle.kts",
-      "selector": [
-        ":conventionCheckstyle",
-        ":conventionErrorprone"
-      ],
-      "purpose": "compatibility",
-      "reason": "Keeps Guava at 33.8.0-jre or newer for projects that pick an older Checkstyle, which asks for an affected one",
-      "added": "2026-10-05"
-    }
-  ]
+  "floors": []
 }

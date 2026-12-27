@@ -73,13 +73,12 @@ class GradleConventionsPluginTest {
             .contains("checkstyleToolVersion=${ConventionVersions.CHECKSTYLE}")
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = ["14.3.0", "14.2.0"])
-    fun qualityToolGraphsUseSecurityFloors(checkstyleVersion: String) {
-        val projectDir = tempDir.resolve("patched-guava").toFile()
+    @Test
+    fun checkstyleToolVersionOverrideIsResolved() {
+        val projectDir = tempDir.resolve("checkstyle-version").toFile()
         projectDir.mkdirs()
         writeRequiredConventionsProperties(projectDir)
-        writeFile(projectDir, "settings.gradle.kts", "rootProject.name = \"patched-guava\"")
+        writeFile(projectDir, "settings.gradle.kts", "rootProject.name = \"checkstyle-version\"")
         writeFile(
             projectDir,
             "build.gradle.kts",
@@ -89,21 +88,14 @@ class GradleConventionsPluginTest {
             }
 
             checkstyle {
-                toolVersion = "$checkstyleVersion"
+                toolVersion = "14.4.0"
             }
 
-            tasks.register("dumpQualityToolGraphs") {
+            tasks.register("dumpCheckstyleVersion") {
                 doLast {
-                    for (name in listOf("checkstyle", "errorprone")) {
-                        val configurationName = if (name == "errorprone") "annotationProcessor" else name
-                        val artifacts = configurations.getByName(configurationName).resolvedConfiguration.resolvedArtifacts
-                        val guava = artifacts.single { it.moduleVersion.id.group == "com.google.guava" && it.name == "guava" }
-                        println("${'$'}{name}Guava=${'$'}{guava.moduleVersion.id.version}")
-                        if (name == "checkstyle") {
-                            val tool = artifacts.single { it.moduleVersion.id.group == "com.puppycrawl.tools" && it.name == "checkstyle" }
-                            println("checkstyleVersion=${'$'}{tool.moduleVersion.id.version}")
-                        }
-                    }
+                    val tool = configurations.getByName("checkstyle").resolvedConfiguration.resolvedArtifacts
+                        .single { it.moduleVersion.id.group == "com.puppycrawl.tools" && it.name == "checkstyle" }
+                    println("checkstyleVersion=${'$'}{tool.moduleVersion.id.version}")
                 }
             }
             """.trimIndent(),
@@ -111,14 +103,11 @@ class GradleConventionsPluginTest {
 
         val result = GradleRunner.create()
             .withProjectDir(projectDir)
-            .withArguments("dumpQualityToolGraphs")
+            .withArguments("dumpCheckstyleVersion")
             .withPluginClasspath()
             .build()
 
-        assertThat(result.output)
-            .contains("checkstyleGuava=33.8.0-jre")
-            .contains("errorproneGuava=33.8.0-jre")
-            .contains("checkstyleVersion=$checkstyleVersion")
+        assertThat(result.output).contains("checkstyleVersion=14.4.0")
     }
 
     @Test

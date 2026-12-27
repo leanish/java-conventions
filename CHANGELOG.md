@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+- The plugin no longer adds a Guava floor to consumers' Checkstyle and Error Prone classpaths: the versions it sets,
+  Checkstyle `14.5.0` and Error Prone `2.54.0`, bring Guava `33.8.0-jre` themselves. A build that sets an older one needs its
+  own floor.
+
 ## 0.7.3 - 2026-12-27
 
 ### Fixed
