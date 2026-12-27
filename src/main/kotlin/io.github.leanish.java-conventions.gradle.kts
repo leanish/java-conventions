@@ -92,7 +92,7 @@ repositories {
 val checkstyleExtension = extensions.getByType<CheckstyleExtension>()
 
 dependencies {
-    // Gradle only adds Checkstyle by default while nothing else is added here, such as a consumer's own checks.
+    // Explicit, because a consumer that adds its own checks here would disable Gradle's default Checkstyle.
     checkstyle(providers.provider {
         "com.puppycrawl.tools:checkstyle:${checkstyleExtension.toolVersion}"
     })
