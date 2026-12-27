@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "io.github.leanish"
-version = "0.7.3-SNAPSHOT"
+version = "0.7.3"
 
 repositories {
     gradlePluginPortal()
