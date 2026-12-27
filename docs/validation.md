@@ -3,6 +3,53 @@
 One section per release: its candidates, what each reviewer added, the rough cost per model, and the evidence of the
 real runs. Known limitations are in [coverage-gaps.md](coverage-gaps.md).
 
+## 0.7.3 (2026-12-27)
+
+Released from `v0.7.3-rc.3` (8b894d4) as `v0.7.3` (3083672), compared with the deployed `v0.7.2`. Published to the
+Gradle Plugin Portal and, from the tag, to GitHub Packages.
+
+### Candidates
+
+- **rc.1** (130a933): #168, which makes Spotless, in the projects with this plugin, wait for any scheduled `clean` of the
+  build's projects that use Spotless, plus small doc and task description corrections.
+- **rc.2** (f4e251b): rc.1 plus #176, which warns about the circular dependency that the new ordering can cause and
+  corrects the advice for `--configure-on-demand`.
+- **rc.3** (8b894d4): rc.2 plus #177, which widens that warning to any fixed order, such as `mustRunAfter` or
+  `finalizedBy`.
+
+The code is the same in the three.
+
+### Reviews per candidate
+
+Astra wasn't used: with the owner's OK, Sol did the last review too, in the thread of its unprimed review.
+
+- **rc.1.** Three Haiku reviewers: no blocker. Sol, unprimed: the CHANGELOG didn't warn about the circular dependency,
+  and with `--configure-on-demand` running `clean` first isn't enough when another task brings it back. Fixed in #176.
+- **rc.2.** Haiku: no blocker. Sol, unprimed: the warning named `dependsOn` and missed `mustRunAfter` and `finalizedBy`.
+  Fixed in #177. It also reported that checking one project now configures another's `clean`, and withdrew it: 0.7.2
+  does it too.
+- **rc.3.** Haiku: no blocker; two reviewers expected a passing test to fail. Sol, unprimed, reported that same
+  `clean` point again and withdrew it on seeing the 0.7.2 output. It approved the release once an
+  adopter passed `clean check` with exactly 0.7.3, from Maven local, and two release texts were corrected.
+
+### Rough cost
+
+- Haiku: about 360K tokens (three reviewers, three candidates).
+- Sol, medium effort: about 10M input tokens in four threads, mostly cached.
+
+### Real runs
+
+- `./gradlew check` on every candidate and on the release PR, 195 tests, none skipped, and the full CI on each.
+- `clean check` in one command in three adopters on rc.3, from Maven local: 467, 261 and 360 tests, none skipped. Each
+  of their POMs names one license and the right repository.
+- The failure itself, in an adopter with four modules: 30 runs per version of
+  `clean check -x test -x jacocoTestCoverageVerification`. With 0.7.2, 28 failed with `NoClassDefFoundError`; with
+  rc.1, whose code is the released one, none.
+- Two-project builds with `clean` ordered after another project's Spotless check, with `dependsOn`, `mustRunAfter` and
+  `finalizedBy`: all pass with 0.7.2 and fail with the candidate, as the CHANGELOG warns.
+- `clean check` in that adopter with exactly 0.7.3, before publishing from Maven local and after it from the Portal. The Portal's JAR is the one tested.
+- The "Publishing GitHub Packages" run from `v0.7.3` (Actions run 52085650008) passed all its jobs.
+
 ## 0.7.2 (2026-12-24)
 
 Released from `v0.7.2-rc.4` (fd2c566) as `v0.7.2` (dc6d1c1), compared with the deployed `v0.7.1`. Published to the
