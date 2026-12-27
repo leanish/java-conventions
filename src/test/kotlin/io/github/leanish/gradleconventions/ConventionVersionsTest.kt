@@ -14,7 +14,6 @@ class ConventionVersionsTest {
                 "assertj" to ConventionVersions.ASSERTJ,
                 "checkstyle" to ConventionVersions.CHECKSTYLE,
                 "errorprone" to ConventionVersions.ERROR_PRONE,
-                "guava" to ConventionVersions.GUAVA,
                 "jacoco" to ConventionVersions.JACOCO,
                 "jetbrains-annotations" to ConventionVersions.JETBRAINS_ANNOTATIONS,
                 "jspecify" to ConventionVersions.JSPECIFY,

@@ -148,7 +148,7 @@ NullAway findings are errors, and they cover the [base package](#base-package). 
 
 ## Checkstyle and formatting
 
-**Checkstyle** reads `checkstyle.xml` and `suppressions.xml` from the root project's `config/checkstyle/`, for every subproject. Whichever file is missing comes from the plugin.
+**Checkstyle** reads `checkstyle.xml` and `suppressions.xml` from the root project's `config/checkstyle/`, for every subproject. Whichever file is missing comes from the plugin. You can still set your own `toolVersion`.
 
 The bundled rules reject Jackson 2 imports (`com.fasterxml.jackson.core` and `.databind`) in favor of Jackson 3's `tools.jackson.*`; `com.fasterxml.jackson.annotation` is allowed. To keep Jackson 2, suppress that one rule in `suppressions.xml`: `<suppress id="jacksonTwoImport" files=".*"/>`.
 
@@ -201,8 +201,6 @@ pitest {
 | JUnit Platform launcher | `testRuntimeOnly` |
 
 None of them becomes a dependency of whoever uses your library. Yours stay as they are.
-
-The plugin asks for Guava 33.8.0-jre or newer for Checkstyle and Error Prone, which fixes `CVE-2026-102554` and `GHSA-v5x9-67m3-7m56`. You can still set your own Checkstyle `toolVersion`.
 
 ## Maven Publish conventions
 
@@ -296,7 +294,7 @@ To commit only part of a file, stash the rest or use `git commit --no-verify`.
 | `supply-chain.yml` | Runs the [leanish-development](https://github.com/leanish/leanish-development) gate. It checks PRs for new vulnerabilities, enforces the release-age policy and cooldown, and requires new or changed GitHub action references to be pinned. It scans `main` on every push and daily |
 | `publishing-github.yml` | Runs the first two, and if they pass, publishes the plugin with the reusable workflow below |
 
-Packages and actions trusted in `.github/supply-chain.json` skip the wait for recent versions. An open PR is only checked by the gate when it's opened, updated, edited, reopened or re-run. `.github/dependency-floors.json` records the Guava floor for it.
+Packages and actions trusted in `.github/supply-chain.json` skip the wait for recent versions. An open PR is only checked by the gate when it's opened, updated, edited, reopened or re-run.
 
 The `convention*` configurations, such as `conventionCheckstyle`, repeat what the plugin adds to a consumer's build, so that scanning this repository covers it. Nothing compiles against them. `ConventionMirrorsTest` fails when they differ.
 

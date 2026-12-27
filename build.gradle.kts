@@ -67,7 +67,6 @@ val generateConventionVersions = tasks.register<GenerateConventionVersions>("gen
             "ASSERTJ" to libs.versions.assertj,
             "CHECKSTYLE" to libs.versions.checkstyle,
             "ERROR_PRONE" to libs.versions.errorprone.asProvider(),
-            "GUAVA" to libs.versions.guava,
             "JACOCO" to libs.versions.jacoco,
             "JETBRAINS_ANNOTATIONS" to libs.versions.jetbrains.annotations,
             "JSPECIFY" to libs.versions.jspecify,
@@ -88,7 +87,7 @@ kotlin.sourceSets.main {
 }
 
 // What the conventions inject into consumer builds, resolved here too, so this repository's supply-chain gate scans the
-// exact versions consumers get. Each mirrors the consumer configuration it's named after, with the same floors; nothing
+// exact versions consumers get. Each mirrors the consumer configuration it's named after; nothing
 // compiles against them. JaCoCo needs no mirror: this build applies it with the same tool version.
 // The consumer configurations each mirror covers; ConventionMirrorsTest compares them with a consumer build.
 val mirroredConsumerConfigurations = mutableMapOf<String, List<String>>()
@@ -119,19 +118,10 @@ val conventionMirrors = listOf(
     conventionPitest,
 )
 
-// Same floor, and same reason, as the plugin sets in consumer builds.
-val guavaFloorReason = "CVE-2026-102554 and GHSA-v5x9-67m3-7m56: excessive allocation in Guava deserialization, hash flooding"
-
 dependencies {
     conventionCheckstyle(libs.checkstyle)
-    conventionCheckstyle(libs.guava) {
-        because(guavaFloorReason)
-    }
     conventionErrorprone(libs.errorprone.core)
     conventionErrorprone(libs.nullaway)
-    conventionErrorprone(libs.guava) {
-        because(guavaFloorReason)
-    }
     conventionCompileOnly(libs.jspecify)
     conventionCompileOnly(libs.jetbrains.annotations)
     conventionCompileOnly(libs.errorprone.annotations)
