@@ -21,8 +21,6 @@ errorprone-gradle-plugin = "5.2.0"
 pitest-gradle-plugin = "1.19.0"
 spotless = "8.12.0"
 # This plugin's own build
-# The version this Gradle expects, so it moves with the wrapper; a newer one brings a Kotlin that CodeQL can't analyze yet
-kotlin-dsl = "6.7.13"
 plugin-publish = "2.2.1"
 
 [libraries]
@@ -46,6 +44,5 @@ pitest-gradle-plugin = { module = "info.solidsoft.gradle.pitest:gradle-pitest-pl
 spotless-gradle-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
 
 [plugins]
-kotlin-dsl = { id = "org.gradle.kotlin.kotlin-dsl", version.ref = "kotlin-dsl" }
 plugin-publish = { id = "com.gradle.plugin-publish", version.ref = "plugin-publish" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
