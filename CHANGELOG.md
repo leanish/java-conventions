@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.3 - 2026-12-27
 
 ### Fixed
 - In a parallel multi-project build, `clean` and `check` in one command (`./gradlew clean check`) could fail at random with
