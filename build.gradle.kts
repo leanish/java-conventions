@@ -1,7 +1,7 @@
 import org.gradle.plugin.compatibility.compatibility
 
 plugins {
-    alias(libs.plugins.kotlin.dsl)
+    `kotlin-dsl`
     `maven-publish`
     jacoco
     alias(libs.plugins.plugin.publish)
