@@ -159,7 +159,7 @@ When `clean` runs in the same command, as in `./gradlew clean check`, Spotless' 
 - A project that uses Spotless without this plugin doesn't wait for the others. Run `clean` in its own command first.
 - With `--configure-on-demand`, a `clean` that runs only because another task depends on it may not be waited for. Leave that option off.
 
-In a project that uses Spotless, `clean` can't depend on the Spotless tasks of another project with this plugin, directly or through `check`: each would wait for the other, and Gradle fails with a circular dependency.
+In a project that uses Spotless, `clean` can't be set to run after the Spotless tasks of another project with this plugin, directly or through `check`: each would wait for the other, and Gradle fails with a circular dependency. That goes for any fixed order, such as one set with `dependsOn`, `mustRunAfter` or `finalizedBy`.
 
 **License headers:** if the root project has a `LICENSE_HEADER` file, Spotless puts it at the top of the Java files it formats, except `package-info.java` and `module-info.java`. No file, no header.
 
