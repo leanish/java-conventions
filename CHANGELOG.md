@@ -7,7 +7,9 @@
   `NoClassDefFoundError` lint errors on valid Java files: one project's `clean` closed the class loaders another project's
   Spotless was using ([diffplug/spotless#3067](https://github.com/diffplug/spotless/issues/3067)). Now, when they run in
   the same command, Spotless' check, apply and diagnose in the projects with this plugin wait for the `clean` of every
-  project that uses Spotless. "Checkstyle and formatting" in `docs/reference.md` names the two cases it doesn't cover.
+  project in the build that uses Spotless. "Checkstyle and formatting" in `docs/reference.md` names the two cases it doesn't cover.
+  If `clean`, in a project that uses Spotless, depends on the Spotless tasks of another project with this plugin, directly
+  or through `check`, the build now fails with a circular dependency: remove that dependency.
 
 ## 0.7.2 - 2026-12-24
 
