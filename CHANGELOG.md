@@ -14,8 +14,8 @@
 - **`checkstyle { configFile = … }` or `configDirectory` in a build script now takes effect.** The plugin ignored it
   without saying so and kept its own rules. If your build has one, your rules now replace the ones it used. A passing `check`
   doesn't show what yours leave out: compare them when you upgrade, or remove the setting to keep the rules you had.
-  Spotless keeps sorting imports in the plugin's order: if your rules want another, put them in the root's
-  `config/checkstyle/checkstyle.xml` instead, which turns that sorting off.
+  Spotless keeps sorting imports in the plugin's order. Only a `config/checkstyle/checkstyle.xml` in the root project turns
+  that off, and it does so for every project, where it also replaces the plugin's rules.
   Checkstyle also fails if the file doesn't exist, as when every subproject sets a path that only the root project has: remove
   the setting from the subprojects, because the plugin already uses the root's `config/checkstyle/`.
 - The plugin no longer adds a Guava floor to consumers' Checkstyle and Error Prone classpaths: the versions it sets,
