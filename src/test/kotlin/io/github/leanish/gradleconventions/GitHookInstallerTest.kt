@@ -56,6 +56,35 @@ class GitHookInstallerTest {
     }
 
     @Test
+    fun writesNothingWhenTheHookIsAlreadyInstalled() {
+        GitHookInstaller.install("v1".toByteArray(), hooks)
+        assumeTrue(Files.getFileStore(hook.toPath()).supportsFileAttributeView(PosixFileAttributeView::class.java))
+        val ownMode = PosixFilePermissions.fromString("r-xr-x---")
+        Files.setPosixFilePermissions(hook.toPath(), ownMode)
+        Files.setPosixFilePermissions(record.toPath(), PosixFilePermissions.fromString("r--r--r--"))
+        val before = Files.getLastModifiedTime(record.toPath())
+
+        assertThat(GitHookInstaller.install("v1".toByteArray(), hooks)).isEqualTo(HookInstallOutcome.UNCHANGED)
+
+        assertThat(Files.getPosixFilePermissions(hook.toPath())).isEqualTo(ownMode)
+        assertThat(Files.getLastModifiedTime(record.toPath())).isEqualTo(before)
+    }
+
+    @Test
+    fun repairsAMissingOrWrongRecordOfAnIdenticalHook() {
+        GitHookInstaller.install("v1".toByteArray(), hooks)
+        val expected = record.readText()
+
+        record.delete()
+        GitHookInstaller.install("v1".toByteArray(), hooks)
+        assertThat(record).hasContent(expected)
+
+        record.writeBytes(byteArrayOf(0x80.toByte()))
+        GitHookInstaller.install("v1".toByteArray(), hooks)
+        assertThat(record).hasContent(expected)
+    }
+
+    @Test
     fun updatesAHookItInstalledThatWasNotEdited() {
         GitHookInstaller.install("v1".toByteArray(), hooks)
 

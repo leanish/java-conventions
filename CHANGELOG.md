@@ -19,6 +19,9 @@
   a vulnerable Guava (`CVE-2026-102554`, `GHSA-v5x9-67m3-7m56`) unless it adds its own floor.
 
 ### Fixed
+- `build` no longer fails when `.git` is read-only, as in some sandboxes, if the plugin already installed the right hook
+  there: when the hook is identical and executable, and its record matches, it writes nothing. Such a hook also keeps its
+  permissions, instead of going back to `0755`.
 - With the configuration cache on and a detected base package, editing or adding a class could make Gradle configure the
   whole build again. Now such an edit does that only when it changes the detected packages.
 - `leanish.conventions.basePackage` accepts spaces around its commas, as in `com.acme.app, com.acme.lib`. They made

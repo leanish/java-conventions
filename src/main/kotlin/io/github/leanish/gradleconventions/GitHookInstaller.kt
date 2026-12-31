@@ -73,9 +73,15 @@ internal object GitHookInstaller {
 
         val current = Files.readAllBytes(hook)
         if (current.contentEquals(source)) {
+            // Nothing is written unless something is missing: the hooks directory may be read-only, as in a sandbox.
             // Identical bytes don't make an active hook: Git skips one that isn't executable.
-            makeExecutable(hook)
-            Files.writeString(record, sha256(source))
+            if (!Files.isExecutable(hook)) {
+                makeExecutable(hook)
+            }
+            val digest = sha256(source)
+            if (Files.notExists(record) || !Files.readAllBytes(record).contentEquals(digest.toByteArray())) {
+                Files.writeString(record, digest)
+            }
             return HookInstallOutcome.UNCHANGED
         }
         val currentDigest = sha256(current)
