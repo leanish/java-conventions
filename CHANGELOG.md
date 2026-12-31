@@ -17,7 +17,9 @@
   `configDirectory` or `config`, on the `checkstyle` extension or on its tasks, before or after this plugin is applied. In
   most of those cases the plugin replaced them with its own rules, or with the root's `config/checkstyle/checkstyle.xml`,
   without saying so. When you upgrade, look for those settings:
-  - A passing `check` doesn't show what the new rules leave out. Compare them, or remove the setting to keep the rules you had.
+  - Rules set on the tasks after this plugin is applied already took effect: leave them as they are.
+  - For the rest, a passing `check` doesn't show what the new rules leave out. Compare them, or remove the setting to keep the
+    rules you had.
   - Checkstyle fails if the file doesn't exist, as when every subproject sets a path that only the root project has. Remove
     the setting, or use the root's file with `rootProject.file(...)`.
   - Spotless keeps sorting imports in the plugin's order. Only a `config/checkstyle/checkstyle.xml` in the root project turns
