@@ -6,6 +6,9 @@
 package io.github.leanish.gradleconventions
 
 import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 import java.io.File
 
 internal object BasePackageDetector {
@@ -73,6 +76,20 @@ internal object BasePackageDetector {
     }
 }
 
-internal fun Project.detectBasePackages(): List<String> {
-    return BasePackageDetector.detectBasePackages(layout.projectDirectory.asFile)
+/**
+ * Gradle keys the configuration cache on this source's result. Reading the files directly while configuring would key it
+ * on the files, and every edit to one of them would configure the build again.
+ */
+internal abstract class BasePackagesSource : ValueSource<List<String>, BasePackagesSource.Parameters> {
+    interface Parameters : ValueSourceParameters {
+        val projectDirectory: DirectoryProperty
+    }
+
+    override fun obtain(): List<String> =
+        BasePackageDetector.detectBasePackages(parameters.projectDirectory.get().asFile)
 }
+
+internal fun Project.detectBasePackages(): List<String> =
+    providers.of(BasePackagesSource::class.java) {
+        parameters.projectDirectory.set(layout.projectDirectory)
+    }.get()

@@ -54,7 +54,6 @@ val nullAwayAnnotatedPackages = conventionProviders.nullAwayAnnotatedPackages
 val pitestEnabled = conventionProviders.pitestEnabled
 val pitestTargetClasses = conventionProviders.pitestTargetClasses
 val checkstyleConfigDir = conventionProviders.checkstyleConfigDir
-val checkstyleConfigFile = conventionProviders.checkstyleConfigFile
 
 val defaultJdkVersion = 25
 val minimumSupportedToolchainVersion = 21
@@ -291,12 +290,12 @@ private val writeCheckstyleConfig = tasks.register<WriteCheckstyleConfigTask>("w
 checkstyle {
     toolVersion = ConventionVersions.CHECKSTYLE
     maxWarnings = 0
+    // On the extension, not on each task: a task's own value would win over the `configFile` a build script sets here.
+    configDirectory.set(checkstyleConfigDir)
 }
 
 tasks.withType<Checkstyle>().configureEach {
     dependsOn(writeCheckstyleConfig)
-    configDirectory.set(checkstyleConfigDir)
-    configFile = checkstyleConfigFile.get()
     reports {
         xml.required.set(true)
         html.required.set(true)
