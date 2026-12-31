@@ -7,6 +7,13 @@
   Checkstyle `14.5.0` and Error Prone `2.54.0`, bring Guava `33.8.0-jre` themselves. A build that sets an older one may get
   a vulnerable Guava (`CVE-2026-102554`, `GHSA-v5x9-67m3-7m56`) unless it adds its own floor.
 
+### Fixed
+- With the configuration cache on and a detected base package, editing or adding a class could make Gradle configure the
+  whole build again. Now that happens only when the detected packages change.
+- `leanish.conventions.basePackage` accepts spaces around its commas, as in `com.acme.app, com.acme.lib`. They made
+  `compileJava` fail with an Error Prone message that didn't name the property. A value without any package, such as `,`,
+  now fails and names it.
+
 ## 0.7.3 - 2026-12-27
 
 ### Fixed

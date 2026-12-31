@@ -140,6 +140,31 @@ class ConfigurationCacheCompatibilityTest {
     }
 
     @Test
+    fun reusesConfigurationCacheUntilTheDetectedBasePackagesChange() {
+        val projectDir = tempDir.resolve("cache-base-package").toFile()
+        writeFile(projectDir, "settings.gradle.kts", "rootProject.name = \"cache-base-package\"")
+        writeFile(projectDir, "build.gradle.kts", "plugins {\n    id(\"io.github.leanish.java-conventions\")\n}")
+        fun writeClass(packageName: String, name: String, body: String = "") = writeFile(
+            projectDir,
+            "src/main/java/${packageName.replace('.', '/')}/$name.java",
+            "package $packageName;\n\npublic class $name {$body}\n",
+        )
+        fun compile(): String = runGradle(projectDir, listOf("compileJava", "--configuration-cache"), emptyMap()).output
+
+        writeClass("com.acme.app", "App")
+        assertThat(compile()).contains("Configuration cache entry stored.")
+
+        writeClass("com.acme.app", "App", body = " int edited; ")
+        assertThat(compile()).contains("Configuration cache entry reused.")
+
+        writeClass("com.acme.app", "Another")
+        assertThat(compile()).contains("Configuration cache entry reused.")
+
+        writeClass("com.other", "Other")
+        assertThat(compile()).contains("configuration cache cannot be reused")
+    }
+
+    @Test
     fun reusesConfigurationCacheWhenGitHooksPathIsResolvedInALinkedWorktree() {
         val repository = tempDir.resolve("cache-git-hooks-main").toFile()
         initGitRepository(repository)

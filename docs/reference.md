@@ -70,7 +70,7 @@ Writing a plugin on top of this one? Import the names from `io.github.leanish.gr
 
 ### Base package
 
-NullAway checks this package and its subpackages, and PIT mutates them. To give several, separate them with commas. When it isn't set, each project detects its own from the `package` lines in `src/main/java`, and logs it. Subprojects don't inherit a detected one. If there are none, the build fails.
+NullAway checks this package and its subpackages, and PIT mutates them. To give several, separate them with commas; spaces around them don't matter. When it isn't set, each project detects its own from the `package` lines in `src/main/java`, and logs it. Subprojects don't inherit a detected one. If there are none, the build fails.
 
 A value in the root's `gradle.properties` reaches every subproject. Do that only when all their packages share it, such as `com.acme` for `com.acme.app` and `com.acme.lib`. Otherwise, give each project, root included, its own `gradle.properties`: it takes precedence over the root's. A made-up common prefix would point NullAway and PIT at the wrong code.
 
