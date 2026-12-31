@@ -5,6 +5,8 @@ import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.io.File
 import java.nio.file.Path
 
@@ -65,6 +67,29 @@ class ConsumerBuildTest {
         val result = runner(projectDir, "compileJava").buildAndFail()
 
         assertThat(result.task(":compileJava")?.outcome).isEqualTo(TaskOutcome.FAILED)
+        assertThat(result.output).contains("[NullAway] returning @Nullable expression from method with @NonNull return type")
+    }
+
+    @Test
+    fun nullAwayChecksEveryPackageOfASpacedList() {
+        val projectDir = sampleConsumer("consumer-spaced-packages")
+        writeFile(projectDir, "gradle.properties", "leanish.conventions.basePackage=com.other, io.github.leanish")
+        writeSource(
+            projectDir,
+            "src/main/java/io/github/leanish/sample/Lookup.java",
+            """
+            package io.github.leanish.sample;
+
+            public final class Lookup {
+                public String find() {
+                    return null;
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val result = runner(projectDir, "compileJava").buildAndFail()
+
         assertThat(result.output).contains("[NullAway] returning @Nullable expression from method with @NonNull return type")
     }
 
@@ -173,6 +198,44 @@ class ConsumerBuildTest {
 
         assertThat(result.task(":checkstyleMain")?.outcome).isEqualTo(TaskOutcome.FAILED)
         assertThat(result.output).contains("[AvoidStarImport]")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["configFile = file(\"own/checkstyle.xml\")", "configDirectory.set(file(\"own\"))"])
+    fun checkstyleUsesTheRulesSetInTheBuildScript(setting: String) {
+        val projectDir = sampleConsumer("consumer-own-checkstyle")
+        projectDir.resolve("build.gradle.kts").appendText("\n\ncheckstyle {\n    $setting\n}\n")
+        writeFile(
+            projectDir,
+            "own/checkstyle.xml",
+            """
+            <?xml version="1.0"?>
+            <!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
+            <module name="Checker">
+              <module name="RegexpSingleline">
+                <property name="format" value="class Greeting"/>
+                <property name="message" value="rule of our own"/>
+              </module>
+            </module>
+            """.trimIndent(),
+        )
+
+        val result = runner(projectDir, "checkstyleMain").buildAndFail()
+
+        assertThat(result.output).contains("rule of our own")
+    }
+
+    @Test
+    fun checkstyleFollowsABuildDirectorySetAfterThePlugin() {
+        val projectDir = sampleConsumer("consumer-moved-build")
+        projectDir.resolve("build.gradle.kts").appendText("\n\nlayout.buildDirectory.set(file(\"moved\"))\n")
+
+        val first = runner(projectDir, "checkstyleMain", "--configuration-cache").build()
+        val second = runner(projectDir, "checkstyleMain", "--configuration-cache").build()
+
+        assertThat(first.task(":checkstyleMain")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        assertThat(projectDir.resolve("moved/generated/checkstyle/checkstyle.xml")).exists()
+        assertThat(second.output).contains("Configuration cache entry reused.")
     }
 
     @Test

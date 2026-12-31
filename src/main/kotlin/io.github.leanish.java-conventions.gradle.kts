@@ -54,14 +54,10 @@ val nullAwayAnnotatedPackages = conventionProviders.nullAwayAnnotatedPackages
 val pitestEnabled = conventionProviders.pitestEnabled
 val pitestTargetClasses = conventionProviders.pitestTargetClasses
 val checkstyleConfigDir = conventionProviders.checkstyleConfigDir
-val checkstyleConfigFile = conventionProviders.checkstyleConfigFile
-val runtimeLauncher = conventionProviders.runtimeLauncher
 
 val defaultJdkVersion = 25
 val minimumSupportedToolchainVersion = 21
 java {
-    // Keep in sync with the release flag for IDE/tooling metadata; javac uses options.release.
-    sourceCompatibility = JavaVersion.toVersion(defaultJdkVersion)
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(defaultJdkVersion))
     }
@@ -294,12 +290,12 @@ private val writeCheckstyleConfig = tasks.register<WriteCheckstyleConfigTask>("w
 checkstyle {
     toolVersion = ConventionVersions.CHECKSTYLE
     maxWarnings = 0
+    // On the extension, not on each task: a task's own value would win over the `configFile` a build script sets here.
+    configDirectory.set(checkstyleConfigDir)
 }
 
 tasks.withType<Checkstyle>().configureEach {
     dependsOn(writeCheckstyleConfig)
-    configDirectory.set(checkstyleConfigDir)
-    configFile = checkstyleConfigFile.get()
     reports {
         xml.required.set(true)
         html.required.set(true)
@@ -332,17 +328,12 @@ plugins.withId("info.solidsoft.pitest") {
     }
 }
 
-tasks.withType<JavaExec>().configureEach {
-    javaLauncher.set(runtimeLauncher)
-}
-
 tasks.withType<Test>().configureEach {
     useJUnitPlatform {
         if (excludedTags.isNotEmpty()) {
             excludeTags(*excludedTags.toTypedArray())
         }
     }
-    javaLauncher.set(runtimeLauncher)
 }
 
 tasks.named<JacocoReport>("jacocoTestReport").configure {

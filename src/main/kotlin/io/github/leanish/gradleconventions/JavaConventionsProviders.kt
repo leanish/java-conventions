@@ -23,11 +23,7 @@ import io.github.leanish.gradleconventions.ConventionProperties.PUBLISHING_GITHU
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.file.Directory
-import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
-import org.gradle.jvm.toolchain.JavaLauncher
-import org.gradle.jvm.toolchain.JavaToolchainService
-import java.io.File
 
 internal data class JavaConventionsProviders(
     val mavenLocalEnabled: Provider<Boolean>,
@@ -42,8 +38,6 @@ internal data class JavaConventionsProviders(
     val pitestEnabled: Provider<Boolean>,
     val pitestTargetClasses: Provider<List<String>>,
     val checkstyleConfigDir: Provider<Directory>,
-    val checkstyleConfigFile: Provider<File>,
-    val runtimeLauncher: Provider<JavaLauncher>,
 )
 
 internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
@@ -81,30 +75,15 @@ internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
     val publishingGithubRepository = providers.provider { rootProject.name }
     val publishingPomName = providers.provider { name }
     val publishingPomDescription = providers.provider { description?.takeIf(String::isNotBlank) ?: name }
-    val nullAwayAnnotatedPackages = providers.provider {
-        resolveNullAwayAnnotatedPackages()
-    }
+    val basePackages = providers.provider { resolveBasePackages() }
+    val nullAwayAnnotatedPackages = basePackages.map { it.joinToString(",") }
     val pitestEnabled = booleanProperty(
         name = PITEST_ENABLED,
         envName = PITEST_ENABLED_ENV,
         defaultValue = true,
     )
-    val pitestTargetClasses = nullAwayAnnotatedPackages.map { basePackages ->
-        basePackages.split(',')
-            .map(String::trim)
-            .filter(String::isNotEmpty)
-            .map { basePackage -> "$basePackage.*" }
-    }
+    val pitestTargetClasses = basePackages.map { packages -> packages.map { "$it.*" } }
     val checkstyleConfigDir = layout.buildDirectory.dir("generated/checkstyle")
-    val checkstyleConfigFile = checkstyleConfigDir.map { it.file("checkstyle.xml").asFile }
-
-    val javaPluginExtension = extensions.getByType(JavaPluginExtension::class.java)
-    val javaToolchainService = extensions.getByType(JavaToolchainService::class.java)
-    val toolchainSpec = javaPluginExtension.toolchain
-    val runtimeLauncher = javaToolchainService.launcherFor {
-        languageVersion.set(toolchainSpec.languageVersion)
-        vendor.set(toolchainSpec.vendor)
-    }
 
     return JavaConventionsProviders(
         mavenLocalEnabled = mavenLocalEnabled,
@@ -119,8 +98,6 @@ internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
         pitestEnabled = pitestEnabled,
         pitestTargetClasses = pitestTargetClasses,
         checkstyleConfigDir = checkstyleConfigDir,
-        checkstyleConfigFile = checkstyleConfigFile,
-        runtimeLauncher = runtimeLauncher,
     )
 }
 
@@ -130,13 +107,13 @@ internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
  */
 private const val INFERRED_BASE_PACKAGE = "io.github.leanish.java-conventions.inferredBasePackage"
 
-private fun Project.resolveNullAwayAnnotatedPackages(): String {
+private fun Project.resolveBasePackages(): List<String> {
     val configuredBasePackage = stringProperty(
         BASE_PACKAGE,
         BASE_PACKAGE_ENV,
     )
     if (configuredBasePackage != null && !isInheritedInference(configuredBasePackage)) {
-        return configuredBasePackage
+        return parseBasePackages(configuredBasePackage)
     }
 
     val detectedBasePackages = detectBasePackages()
@@ -154,7 +131,15 @@ private fun Project.resolveNullAwayAnnotatedPackages(): String {
             "Inferred '$BASE_PACKAGE=$inferredBasePackages' from source packages under src/main/java",
         )
     }
-    return inferredBasePackages
+    return detectedBasePackages
+}
+
+private fun parseBasePackages(value: String): List<String> {
+    val basePackages = value.split(',').map(String::trim).filter(String::isNotEmpty)
+    if (basePackages.isEmpty()) {
+        throw GradleException("Property '$BASE_PACKAGE' names no package: '$value'")
+    }
+    return basePackages
 }
 
 /**

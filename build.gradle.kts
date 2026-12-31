@@ -188,6 +188,11 @@ tasks.withType<Test>().configureEach {
         "GIT_OBJECT_DIRECTORY",
         "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     ).forEach(environment::remove)
+    // The conventions read these before any Gradle property, so a developer's own settings, or CI's owner, would change
+    // what the tests see.
+    environment.keys
+        .filter { it.startsWith("JAVA_CONVENTIONS_") || it in setOf("GITHUB_REPOSITORY_OWNER", "GITHUB_ACTOR", "GITHUB_TOKEN") }
+        .forEach(environment::remove)
     useJUnitPlatform()
     // Keep test Java version aligned with legacy workflow matrix checks.
     javaLauncher.set(runtimeLauncher)

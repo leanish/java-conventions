@@ -70,7 +70,7 @@ Writing a plugin on top of this one? Import the names from `io.github.leanish.gr
 
 ### Base package
 
-NullAway checks this package and its subpackages, and PIT mutates them. To give several, separate them with commas. When it isn't set, each project detects its own from the `package` lines in `src/main/java`, and logs it. Subprojects don't inherit a detected one. If there are none, the build fails.
+NullAway checks this package and its subpackages, and PIT mutates them. To give several, separate them with commas; spaces around them don't matter, and a value without any package, such as `,`, fails the build. When it isn't set, each project detects its own from the `package` lines in `src/main/java`, and logs it. Subprojects don't inherit a detected one. If there are none, the build fails.
 
 A value in the root's `gradle.properties` reaches every subproject. Do that only when all their packages share it, such as `com.acme` for `com.acme.app` and `com.acme.lib`. Otherwise, give each project, root included, its own `gradle.properties`: it takes precedence over the root's. A made-up common prefix would point NullAway and PIT at the wrong code.
 
@@ -148,11 +148,19 @@ NullAway findings are errors, and they cover the [base package](#base-package). 
 
 ## Checkstyle and formatting
 
-**Checkstyle** reads `checkstyle.xml` and `suppressions.xml` from the root project's `config/checkstyle/`, for every subproject. Whichever file is missing comes from the plugin. You can still set your own `toolVersion`.
+**Checkstyle** reads `checkstyle.xml` and `suppressions.xml` from the root project's `config/checkstyle/`, for every subproject. Whichever file is missing comes from the plugin. You can still set your own `toolVersion`, or a `configFile` for one project:
+
+```kotlin
+checkstyle {
+    configFile = file("my-checkstyle.xml")
+}
+```
+
+With `configFile` alone, `${config_loc}` in your rules is still the folder with the files described above. If they load others next to them, set the folder instead, with a `checkstyle.xml` in it: `configDirectory.set(file("my-checkstyle"))`.
 
 The bundled rules reject Jackson 2 imports (`com.fasterxml.jackson.core` and `.databind`) in favor of Jackson 3's `tools.jackson.*`; `com.fasterxml.jackson.annotation` is allowed. To keep Jackson 2, suppress that one rule in `suppressions.xml`: `<suppress id="jacksonTwoImport" files=".*"/>`.
 
-**Spotless** removes unused imports and trailing whitespace, ends files with a newline and sorts imports: static ones first, then `java`, `javax`, `org`, `com` and the rest. That's the order the bundled Checkstyle rules expect, so `./gradlew spotlessApply` fixes it whatever your IDE does. With a `checkstyle.xml` of your own, the plugin doesn't sort imports: add `importOrder(...)` to match it.
+**Spotless** removes unused imports and trailing whitespace, ends files with a newline and sorts imports: static ones first, then `java`, `javax`, `org`, `com` and the rest. That's the order the bundled Checkstyle rules expect, so `./gradlew spotlessApply` fixes it whatever your IDE does. With a `checkstyle.xml` of your own in the root project's `config/checkstyle/`, the plugin doesn't sort imports: add `importOrder(...)` to match it. Only that file turns the sorting off: a `configFile` or `configDirectory` set in a build script doesn't.
 
 When `clean` runs in the same command, as in `./gradlew clean check`, Spotless' check, apply and diagnose in the projects with this plugin wait for the `clean` of every project in the build that uses Spotless. Otherwise they could fail at random in a parallel build. Two cases aren't covered:
 
