@@ -23,10 +23,7 @@ import io.github.leanish.gradleconventions.ConventionProperties.PUBLISHING_GITHU
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.file.Directory
-import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
-import org.gradle.jvm.toolchain.JavaLauncher
-import org.gradle.jvm.toolchain.JavaToolchainService
 
 internal data class JavaConventionsProviders(
     val mavenLocalEnabled: Provider<Boolean>,
@@ -41,7 +38,6 @@ internal data class JavaConventionsProviders(
     val pitestEnabled: Provider<Boolean>,
     val pitestTargetClasses: Provider<List<String>>,
     val checkstyleConfigDir: Provider<Directory>,
-    val runtimeLauncher: Provider<JavaLauncher>,
 )
 
 internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
@@ -89,14 +85,6 @@ internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
     val pitestTargetClasses = basePackages.map { packages -> packages.map { "$it.*" } }
     val checkstyleConfigDir = layout.buildDirectory.dir("generated/checkstyle")
 
-    val javaPluginExtension = extensions.getByType(JavaPluginExtension::class.java)
-    val javaToolchainService = extensions.getByType(JavaToolchainService::class.java)
-    val toolchainSpec = javaPluginExtension.toolchain
-    val runtimeLauncher = javaToolchainService.launcherFor {
-        languageVersion.set(toolchainSpec.languageVersion)
-        vendor.set(toolchainSpec.vendor)
-    }
-
     return JavaConventionsProviders(
         mavenLocalEnabled = mavenLocalEnabled,
         mavenCentralEnabled = mavenCentralEnabled,
@@ -110,7 +98,6 @@ internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
         pitestEnabled = pitestEnabled,
         pitestTargetClasses = pitestTargetClasses,
         checkstyleConfigDir = checkstyleConfigDir,
-        runtimeLauncher = runtimeLauncher,
     )
 }
 

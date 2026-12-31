@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Changed
+- By default, tests, `JavaExec` tasks and PIT now use every setting of your toolchain, as compilation already did. The plugin passed on
+  only the version and the vendor, so with `implementation.set(JvmImplementation.J9)`, for example, tests ran on another
+  JVM without saying so. Two consequences: such a build now needs that JVM to run its tests, and the plugin no longer
+  overrides a launcher that another plugin sets as a default. A `JavaExec` task can now also choose its JDK with
+  `setExecutable(...)`.
+- With an older toolchain, `sourceCompatibility` and `targetCompatibility` follow it instead of staying at 25, which an IDE
+  may read as the project's Java level. The bytecode level is still `options.release`, 25 by default: lower it too, as
+  "JDK toolchain" in `docs/reference.md` shows.
 - **`checkstyle { configFile = … }` or `configDirectory` in a build script now takes effect.** The plugin ignored it
   without saying so and kept its own rules. If your build has one, it starts to apply: run `./gradlew check` when you
   upgrade, or remove it to keep the rules you had.

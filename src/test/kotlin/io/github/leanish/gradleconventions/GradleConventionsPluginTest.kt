@@ -1145,6 +1145,128 @@ class GradleConventionsPluginTest {
     }
 
     @Test
+    fun compilesTestsAndRunsWithTheDefaultToolchain() {
+        val projectDir = writeJavaVersionsBuild("toolchain-default", buildScript = "")
+
+        val result = javaVersionsRunner(projectDir).build()
+
+        assertThat(result.output.lines())
+            .contains("source=25", "target=25", "release=25", "test=25", "run=25", "pitest=25")
+    }
+
+    @Test
+    fun testsAndRunsWithEverySettingOfAToolchainSetAfterThePlugin() {
+        val projectDir = writeJavaVersionsBuild(
+            "toolchain-after-plugin",
+            // No such JDK: what fails to resolve it shows which settings it was asked for.
+            buildScript = """
+                java.toolchain {
+                    languageVersion.set(JavaLanguageVersion.of(21))
+                    vendor.set(JvmVendorSpec.matching("no-such-vendor"))
+                    implementation.set(JvmImplementation.J9)
+                }
+            """.trimIndent(),
+        )
+
+        val result = javaVersionsRunner(projectDir).buildAndFail()
+
+        assertThat(result.output.lines()).contains("source=21", "target=21", "release=25")
+        for (launcher in listOf("test", "run", "pitest")) {
+            assertThat(result.output.substringAfter("Execution failed for task ':${launcher}Version'").lines().take(5))
+                .describedAs(launcher)
+                .anyMatch { it.contains("languageVersion=21") && it.contains("implementation=J9") }
+        }
+    }
+
+    @Test
+    fun runsAJavaExecWithTheExecutableItSets() {
+        val projectDir = tempDir.resolve("toolchain-executable").toFile()
+        writeRequiredConventionsProperties(projectDir)
+        writeFile(projectDir, "settings.gradle.kts", "rootProject.name = \"toolchain-executable\"")
+        writeFile(
+            projectDir,
+            "src/main/java/io/github/leanish/Main.java",
+            """
+            package io.github.leanish;
+
+            public final class Main {
+                public static void main(String[] args) {
+                    System.out.println("ran on " + System.getProperty("java.specification.version"));
+                }
+            }
+            """.trimIndent(),
+        )
+        writeFile(
+            projectDir,
+            "build.gradle.kts",
+            """
+            plugins {
+                id("io.github.leanish.java-conventions")
+            }
+
+            val otherJdk = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) }
+            tasks.compileJava { options.release.set(17) }
+            tasks.register<JavaExec>("run") {
+                classpath = sourceSets.main.get().runtimeClasspath
+                mainClass.set("io.github.leanish.Main")
+                setExecutable(otherJdk.get().executablePath.asFile.path)
+            }
+            """.trimIndent(),
+        )
+
+        val result = GradleRunner.create()
+            .withProjectDir(projectDir)
+            .withArguments("run")
+            .withEnvironment(environmentWithoutConventionsOverrides())
+            .withPluginClasspath()
+            .build()
+
+        assertThat(result.output).contains("ran on 17")
+    }
+
+    private fun javaVersionsRunner(projectDir: File): GradleRunner =
+        GradleRunner.create()
+            .withProjectDir(projectDir)
+            .withArguments("compilerVersions", "testVersion", "runVersion", "pitestVersion", "--continue", "--quiet")
+            .withEnvironment(environmentWithoutConventionsOverrides())
+            .withPluginClasspath()
+
+    private fun writeJavaVersionsBuild(name: String, buildScript: String): File {
+        val projectDir = tempDir.resolve(name).toFile()
+        writeRequiredConventionsProperties(projectDir)
+        writeFile(projectDir, "settings.gradle.kts", "rootProject.name = \"$name\"")
+        writeFile(
+            projectDir,
+            "build.gradle.kts",
+            """
+            import info.solidsoft.gradle.pitest.PitestTask
+            import org.gradle.jvm.toolchain.JvmImplementation
+
+            plugins {
+                id("io.github.leanish.java-conventions")
+            }
+
+            """.trimIndent() + "\n" + buildScript + "\n" + """
+            tasks.register("compilerVersions") {
+                doLast {
+                    println("source=" + java.sourceCompatibility.majorVersion)
+                    println("target=" + java.targetCompatibility.majorVersion)
+                    println("release=" + tasks.compileJava.get().options.release.get())
+                }
+            }
+            fun printVersion(name: String, launcher: () -> Provider<JavaLauncher>) = tasks.register(name + "Version") {
+                doLast { println(name + "=" + launcher().get().metadata.languageVersion) }
+            }
+            val run = tasks.register<JavaExec>("run")
+            printVersion("test") { tasks.test.get().javaLauncher }
+            printVersion("run") { run.get().javaLauncher }
+            printVersion("pitest") { tasks.named<PitestTask>("pitest").get().javaLauncher }
+            """.trimIndent(),
+        )
+        return projectDir
+    }
+
+    @Test
     fun failsFastWhenJavaToolchainIsBelow21() {
         val projectDir = tempDir.resolve("toolchain-below-21").toFile()
         projectDir.mkdirs()

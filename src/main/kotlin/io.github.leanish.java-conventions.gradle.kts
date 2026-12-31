@@ -54,13 +54,10 @@ val nullAwayAnnotatedPackages = conventionProviders.nullAwayAnnotatedPackages
 val pitestEnabled = conventionProviders.pitestEnabled
 val pitestTargetClasses = conventionProviders.pitestTargetClasses
 val checkstyleConfigDir = conventionProviders.checkstyleConfigDir
-val runtimeLauncher = conventionProviders.runtimeLauncher
 
 val defaultJdkVersion = 25
 val minimumSupportedToolchainVersion = 21
 java {
-    // Keep in sync with the release flag for IDE/tooling metadata; javac uses options.release.
-    sourceCompatibility = JavaVersion.toVersion(defaultJdkVersion)
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(defaultJdkVersion))
     }
@@ -331,17 +328,12 @@ plugins.withId("info.solidsoft.pitest") {
     }
 }
 
-tasks.withType<JavaExec>().configureEach {
-    javaLauncher.set(runtimeLauncher)
-}
-
 tasks.withType<Test>().configureEach {
     useJUnitPlatform {
         if (excludedTags.isNotEmpty()) {
             excludeTags(*excludedTags.toTypedArray())
         }
     }
-    javaLauncher.set(runtimeLauncher)
 }
 
 tasks.named<JacocoReport>("jacocoTestReport").configure {
