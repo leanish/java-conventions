@@ -201,7 +201,13 @@ class ConsumerBuildTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["configFile = file(\"own/checkstyle.xml\")", "configDirectory.set(file(\"own\"))"])
+    @ValueSource(
+        strings = [
+            "configFile = file(\"own/checkstyle.xml\")",
+            "configDirectory.set(file(\"own\"))",
+            "config = resources.text.fromFile(\"own/checkstyle.xml\")",
+        ],
+    )
     fun checkstyleUsesTheRulesSetInTheBuildScript(setting: String) {
         val projectDir = sampleConsumer("consumer-own-checkstyle")
         projectDir.resolve("build.gradle.kts").appendText("\n\ncheckstyle {\n    $setting\n}\n")
@@ -213,7 +219,13 @@ class ConsumerBuildTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["configFile = file(\"own/checkstyle.xml\")", "configDirectory.set(file(\"own\"))"])
+    @ValueSource(
+        strings = [
+            "configFile = file(\"own/checkstyle.xml\")",
+            "configDirectory.set(file(\"own\"))",
+            "config = resources.text.fromFile(\"own/checkstyle.xml\")",
+        ],
+    )
     fun checkstyleUsesTheRulesSetBeforeThePluginConfiguresIt(setting: String) {
         val projectDir = sampleConsumer("consumer-early-checkstyle")
         // As a root build does for its subprojects: this runs as soon as the conventions apply Checkstyle.
