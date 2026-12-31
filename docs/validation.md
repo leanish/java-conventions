@@ -16,8 +16,8 @@ From #191 on, only texts, tests and one code comment changed: the plugin's JAR i
 
 ### Reviews per commit
 
-Every commit had three Haiku reviewers and an unprimed Sol. Astra joined, in Sol's thread, from the third one on. Haiku
-found no blocker in any of them.
+Every commit had three Haiku reviewers and an unprimed Sol. Astra joined, in Sol's thread, from the third one on, except on
+58855ae. These are the blockers that stood:
 
 - **d581eaf.** Sol: the upgrade note could make a passing `check` look like proof that no rule was lost. Fixed in #189.
 - **0ced7c6.** Sol: a Checkstyle file that doesn't exist now fails the build. Announced in #190.
@@ -28,10 +28,11 @@ found no blocker in any of them.
 - **c4a40ac.** Astra: the same goes for rules and launchers set on the tasks before the plugin. Reproduced with tests that
   fail on 0.7.3, and announced in general terms in #193.
 - **58855ae.** Sol: on a task, `configDirectory` doesn't choose the rules, as #193 said. Fixed in #194.
-- **ef11589.** Sol and Astra: no blocker. Astra approved the candidate.
+- **ef11589.** None. Astra approved the candidate.
 
-Sol also reported, and withdrew each time, the missing Guava floor with an older tool, and a hook that keeps the
-permissions its owner gave it. Both are announced in the CHANGELOG.
+Every Sol first held its commit for other points too, and withdrew them: mainly the missing Guava floor with an older tool,
+the rules and launchers that now take effect, and a hook that keeps the permissions its owner gave it. The CHANGELOG
+announces the three.
 
 ### Rough cost
 
