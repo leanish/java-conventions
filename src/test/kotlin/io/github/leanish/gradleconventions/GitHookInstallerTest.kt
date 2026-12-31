@@ -85,6 +85,19 @@ class GitHookInstallerTest {
     }
 
     @Test
+    fun replacesARecordItCannotRead() {
+        GitHookInstaller.install("v1".toByteArray(), hooks)
+        val expected = record.readText()
+        assumeTrue(Files.getFileStore(record.toPath()).supportsFileAttributeView(PosixFileAttributeView::class.java))
+        Files.setPosixFilePermissions(record.toPath(), PosixFilePermissions.fromString("-w-------"))
+
+        assertThat(GitHookInstaller.install("v1".toByteArray(), hooks)).isEqualTo(HookInstallOutcome.UNCHANGED)
+
+        Files.setPosixFilePermissions(record.toPath(), PosixFilePermissions.fromString("rw-------"))
+        assertThat(record).hasContent(expected)
+    }
+
+    @Test
     fun updatesAHookItInstalledThatWasNotEdited() {
         GitHookInstaller.install("v1".toByteArray(), hooks)
 

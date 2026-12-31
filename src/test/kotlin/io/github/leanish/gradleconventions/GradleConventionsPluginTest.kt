@@ -1174,7 +1174,9 @@ class GradleConventionsPluginTest {
         for (launcher in listOf("test", "run", "pitest")) {
             assertThat(result.output.substringAfter("Execution failed for task ':${launcher}Version'").lines().take(5))
                 .describedAs(launcher)
-                .anyMatch { it.contains("languageVersion=21") && it.contains("implementation=J9") }
+                .anyMatch {
+                    it.contains("languageVersion=21") && it.contains("no-such-vendor") && it.contains("implementation=J9")
+                }
         }
     }
 

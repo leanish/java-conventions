@@ -290,8 +290,8 @@ private val writeCheckstyleConfig = tasks.register<WriteCheckstyleConfigTask>("w
 checkstyle {
     toolVersion = ConventionVersions.CHECKSTYLE
     maxWarnings = 0
-    // On the extension, not on each task: a task's own value would win over the `configFile` a build script sets here.
-    configDirectory.set(checkstyleConfigDir)
+    // The extension's default, not a value on each task: that would win over what a build sets, before or after this.
+    configDirectory.convention(checkstyleConfigDir)
 }
 
 tasks.withType<Checkstyle>().configureEach {
