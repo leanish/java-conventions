@@ -12,7 +12,7 @@ Gradle Plugin Portal and, from the tag, to GitHub Packages.
 
 One, **rc.1** (ef11589). It has the Guava floor's removal (#182), five fixes from a quality review of the whole project
 (#184 to #188), and what the release reviews corrected (#189 to #194). Seven commits were reviewed before it was tagged.
-From #191 on, only texts, tests and one code comment changed: the plugin's JAR is the same.
+After #191, only texts, tests and one code comment changed: the plugin's JAR is the same.
 
 ### Reviews per commit
 
@@ -42,7 +42,7 @@ announces the three.
 ### Real runs
 
 - `./gradlew check` on every reviewed commit and on the release PR, 213 tests at the end, none skipped, and the full CI on
-  each, with Gradle on JDK 17 and 21 too.
+  each, with the tests on JDK 17 and 21 too.
 - `clean build` of three adopters on rc.1, from Maven local: 464, 261 and 360 tests, none skipped. The last one also passed
   its mutation tests, and its tests with Gradle on JDK 17.
 - A new repository on rc.1: `build` installed the hook, which let a good commit through and stopped one with a star import.
