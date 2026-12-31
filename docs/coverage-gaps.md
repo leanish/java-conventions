@@ -10,8 +10,9 @@ Limitations and compatibility changes found by the 0.7.3 release reviews and acc
 - **Spotless and `clean` in the same command.** The random failure fixed in 0.7.3 can still happen in projects that use
   Spotless without java-conventions: run `clean` in its own command first. With `--configure-on-demand`, the ordering can
   miss a `clean` in a project configured later: leave that option off.
-- **A circular dependency.** If, in a project that uses Spotless, `clean` is set to run after the Spotless tasks of another
-  project with this plugin, the build now fails when both run in the same command. Remove that rule.
+- **A circular dependency.** If, in a project that uses Spotless, a fixed order, such as `mustRunAfter`, puts `clean` after
+  the Spotless tasks of another project with this plugin, the build now fails when both run in the same command. Remove
+  that rule.
 - **The `installGitHooks` description** says it keeps a hook it didn't install or that was edited. It can still take over
   an identical one, or replace an old bundled one. "Git hook" in the reference has the details.
 - **This repository's tests.** The Spotless ordering test covers check and diagnose. `spotlessApply`, a project with Spotless
