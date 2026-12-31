@@ -9,8 +9,12 @@ Found by the 0.8.0 release reviews and accepted.
 
 - **Guava with an older tool.** A build that sets an older Checkstyle or Error Prone can get a Guava affected by
   `CVE-2026-102554` and `GHSA-v5x9-67m3-7m56`. Use the plugin's versions, or add your own floor.
-- **This repository's tests** don't check the Guava that Checkstyle and Error Prone resolve, or turning the hook off. Both
-  were tried by hand.
+- **A task's own `configDirectory`.** With the bundled rules, a `suppressions.xml` in that folder is used instead of the
+  root project's `config/checkstyle/suppressions.xml`, so it can turn rules off. Leave the folder unset to keep the root's.
+- **An installed hook keeps its permissions.** If its owner's account can run it and another account using the same checkout
+  can't, Git skips it for that one, with a warning. Run `chmod 755` on it.
+- **This repository's tests** don't check the Guava that Checkstyle and Error Prone resolve, turning the hook off, or a
+  launcher set with `convention(...)`. The first two were tried by hand.
 
 ## 0.7.3
 
