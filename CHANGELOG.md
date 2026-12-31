@@ -4,8 +4,8 @@
 
 ### Changed
 - By default, tests, `JavaExec` tasks and PIT now use every setting of your toolchain, as compilation already did. The plugin passed on
-  only the version and the vendor, so with `implementation.set(JvmImplementation.J9)`, for example, tests ran on another
-  JVM without saying so. Two consequences: such a build now needs that JVM to run its tests, and the plugin no longer
+  only the version and the vendor, so with `implementation.set(JvmImplementation.J9)`, for example, tests could run on
+  another JVM without saying so. Two consequences: such a build now needs that JVM to run its tests, and the plugin no longer
   overrides a launcher that another plugin sets as a default. A `JavaExec` task can now also choose its JDK with
   `setExecutable(...)`.
 - With an older toolchain, `sourceCompatibility` and `targetCompatibility` follow it instead of staying at 25, which an IDE
@@ -14,6 +14,8 @@
 - **`checkstyle { configFile = … }` or `configDirectory` in a build script now takes effect.** The plugin ignored it
   without saying so and kept its own rules. If your build has one, your rules now replace the ones it used. A passing `check`
   doesn't show what yours leave out: compare them when you upgrade, or remove the setting to keep the rules you had.
+  Checkstyle also fails if the file doesn't exist, as when every subproject sets a path that only the root project has: remove
+  the setting from the subprojects, because the plugin already uses the root's `config/checkstyle/`.
 - The plugin no longer adds a Guava floor to consumers' Checkstyle and Error Prone classpaths: the versions it sets,
   Checkstyle `14.5.0` and Error Prone `2.54.0`, bring Guava `33.8.0-jre` themselves. A build that sets an older one may get
   a vulnerable Guava (`CVE-2026-102554`, `GHSA-v5x9-67m3-7m56`) unless it adds its own floor.
