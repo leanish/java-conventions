@@ -8,8 +8,9 @@
   a vulnerable Guava (`CVE-2026-102554`, `GHSA-v5x9-67m3-7m56`) unless it adds its own floor.
 
 ### Fixed
-- `build` no longer fails when `.git` is read-only, as in some sandboxes, and the right hook is already installed: it writes
-  nothing then. An installed hook that is executable also keeps its permissions, instead of going back to `0755`.
+- `build` no longer fails when `.git` is read-only, as in some sandboxes, if the plugin already installed the right hook
+  there: with the hook executable and its record in place, it writes nothing. An installed hook that is executable also
+  keeps its permissions, instead of going back to `0755`.
 
 ## 0.7.3 - 2026-12-27
 
