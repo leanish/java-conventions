@@ -69,6 +69,29 @@ class ConsumerBuildTest {
     }
 
     @Test
+    fun nullAwayChecksEveryPackageOfASpacedList() {
+        val projectDir = sampleConsumer("consumer-spaced-packages")
+        writeFile(projectDir, "gradle.properties", "leanish.conventions.basePackage=com.other, io.github.leanish")
+        writeSource(
+            projectDir,
+            "src/main/java/io/github/leanish/sample/Lookup.java",
+            """
+            package io.github.leanish.sample;
+
+            public final class Lookup {
+                public String find() {
+                    return null;
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val result = runner(projectDir, "compileJava").buildAndFail()
+
+        assertThat(result.output).contains("[NullAway] returning @Nullable expression from method with @NonNull return type")
+    }
+
+    @Test
     fun jacocoVerificationFailsBelowMinimum() {
         val projectDir = sampleConsumer("consumer-coverage")
         writeUntestedSource(projectDir)

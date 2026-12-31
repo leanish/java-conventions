@@ -61,13 +61,26 @@ class JavaConventionsProvidersTest {
     }
 
     @Test
-    fun pitestTargetClassesCoverEveryConfiguredBasePackage() {
+    fun nullAwayAndPitestCoverEveryConfiguredBasePackage() {
         val project = newJavaProject(tempDir.resolve("pitest-targets").toFile(), "pitest-targets")
         project.extensions.extraProperties.set(BASE_PACKAGE, "com.first, com.second,")
 
         val providers = project.javaConventionsProviders()
 
+        assertThat(providers.nullAwayAnnotatedPackages.get()).isEqualTo("com.first,com.second")
         assertThat(providers.pitestTargetClasses.get()).containsExactly("com.first.*", "com.second.*")
+    }
+
+    @Test
+    fun failsWhenTheConfiguredBasePackageNamesNone() {
+        val project = newJavaProject(tempDir.resolve("only-commas").toFile(), "only-commas")
+        project.extensions.extraProperties.set(BASE_PACKAGE, " , ")
+
+        val providers = project.javaConventionsProviders()
+
+        assertThatThrownBy { providers.nullAwayAnnotatedPackages.get() }
+            .isInstanceOf(GradleException::class.java)
+            .hasMessageContaining("Property '$BASE_PACKAGE' names no package")
     }
 
     @Test
