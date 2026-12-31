@@ -27,7 +27,6 @@ import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.jvm.toolchain.JavaLauncher
 import org.gradle.jvm.toolchain.JavaToolchainService
-import java.io.File
 
 internal data class JavaConventionsProviders(
     val mavenLocalEnabled: Provider<Boolean>,
@@ -42,7 +41,6 @@ internal data class JavaConventionsProviders(
     val pitestEnabled: Provider<Boolean>,
     val pitestTargetClasses: Provider<List<String>>,
     val checkstyleConfigDir: Provider<Directory>,
-    val checkstyleConfigFile: Provider<File>,
     val runtimeLauncher: Provider<JavaLauncher>,
 )
 
@@ -96,7 +94,6 @@ internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
             .map { basePackage -> "$basePackage.*" }
     }
     val checkstyleConfigDir = layout.buildDirectory.dir("generated/checkstyle")
-    val checkstyleConfigFile = checkstyleConfigDir.map { it.file("checkstyle.xml").asFile }
 
     val javaPluginExtension = extensions.getByType(JavaPluginExtension::class.java)
     val javaToolchainService = extensions.getByType(JavaToolchainService::class.java)
@@ -119,7 +116,6 @@ internal fun Project.javaConventionsProviders(): JavaConventionsProviders {
         pitestEnabled = pitestEnabled,
         pitestTargetClasses = pitestTargetClasses,
         checkstyleConfigDir = checkstyleConfigDir,
-        checkstyleConfigFile = checkstyleConfigFile,
         runtimeLauncher = runtimeLauncher,
     )
 }

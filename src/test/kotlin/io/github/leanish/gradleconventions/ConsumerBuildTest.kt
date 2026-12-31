@@ -176,6 +176,43 @@ class ConsumerBuildTest {
     }
 
     @Test
+    fun checkstyleUsesTheFileSetInTheBuildScript() {
+        val projectDir = sampleConsumer("consumer-own-checkstyle")
+        projectDir.resolve("build.gradle.kts").appendText("\n\ncheckstyle {\n    configFile = file(\"own-checkstyle.xml\")\n}\n")
+        writeFile(
+            projectDir,
+            "own-checkstyle.xml",
+            """
+            <?xml version="1.0"?>
+            <!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
+            <module name="Checker">
+              <module name="RegexpSingleline">
+                <property name="format" value="class Greeting"/>
+                <property name="message" value="rule of our own"/>
+              </module>
+            </module>
+            """.trimIndent(),
+        )
+
+        val result = runner(projectDir, "checkstyleMain").buildAndFail()
+
+        assertThat(result.output).contains("rule of our own")
+    }
+
+    @Test
+    fun checkstyleFollowsABuildDirectorySetAfterThePlugin() {
+        val projectDir = sampleConsumer("consumer-moved-build")
+        projectDir.resolve("build.gradle.kts").appendText("\n\nlayout.buildDirectory.set(file(\"moved\"))\n")
+
+        val first = runner(projectDir, "checkstyleMain", "--configuration-cache").build()
+        val second = runner(projectDir, "checkstyleMain", "--configuration-cache").build()
+
+        assertThat(first.task(":checkstyleMain")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        assertThat(projectDir.resolve("moved/generated/checkstyle/checkstyle.xml")).exists()
+        assertThat(second.output).contains("Configuration cache entry reused.")
+    }
+
+    @Test
     fun checkstyleRejectsJacksonCoreAndDatabindImportsOnly() {
         val projectDir = sampleConsumer("consumer-jackson-imports")
         val sources = mapOf(
