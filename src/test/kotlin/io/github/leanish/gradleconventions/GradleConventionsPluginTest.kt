@@ -1181,6 +1181,30 @@ class GradleConventionsPluginTest {
     }
 
     @Test
+    fun keepsALauncherSetBeforeThePluginConfiguresTheTasks() {
+        val projectDir = writeJavaVersionsBuild("toolchain-earlier-launcher", "")
+        // As a root build does for its subprojects.
+        projectDir.resolve("settings.gradle.kts").appendText(
+            """
+
+
+            gradle.beforeProject {
+                plugins.withId("java") {
+                    val otherJdk = extensions.getByType<JavaToolchainService>()
+                        .launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) }
+                    tasks.withType<Test>().configureEach { javaLauncher.set(otherJdk) }
+                    tasks.withType<JavaExec>().configureEach { javaLauncher.set(otherJdk) }
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val result = javaVersionsRunner(projectDir).build()
+
+        assertThat(result.output).contains("test=17", "run=17")
+    }
+
+    @Test
     fun runsAJavaExecWithTheExecutableItSets() {
         val projectDir = tempDir.resolve("toolchain-executable").toFile()
         writeRequiredConventionsProperties(projectDir)

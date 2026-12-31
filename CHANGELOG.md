@@ -3,23 +3,27 @@
 ## Unreleased
 
 ### Changed
-- By default, tests, `JavaExec` tasks and PIT now use every setting of your toolchain, as compilation already did. The plugin passed on
-  only the version and the vendor, so with `implementation.set(JvmImplementation.J9)`, for example, tests could run on
-  another JVM without saying so. Two consequences: such a build now needs that JVM to run its tests, and the plugin no longer
-  overrides a launcher that another plugin sets as a default. A `JavaExec` task can now also choose its JDK with
-  `setExecutable(...)`.
+- By default, tests, `JavaExec` tasks and PIT now use every setting of your toolchain, as compilation already did. The plugin
+  passed on only the version and the vendor, so with `implementation.set(JvmImplementation.J9)`, for example, tests could run
+  on another JVM without saying so. Such a build now needs that JVM to run its tests. A `JavaExec` task can now also choose
+  its JDK with `setExecutable(...)`.
+- **The plugin no longer replaces a `javaLauncher` that your build or another plugin sets on those tasks**, whether it's set
+  before this plugin is applied, as a root build may do for its subprojects, or as a default. If you have one, check it when
+  you upgrade: tests fail if its JDK is older than your bytecode.
 - With an older toolchain, `sourceCompatibility` and `targetCompatibility` follow it instead of staying at 25, which an IDE
   may read as the project's Java level. The bytecode level is still `options.release`, 25 by default: lower it too, as
   "JDK toolchain" in `docs/reference.md` shows.
-- **Checkstyle's `configFile`, `configDirectory` or `config` now takes effect when a build, or another plugin, sets it on the
-  `checkstyle` extension.** The plugin ignored it without saying so and kept its own rules. If your build has one, those
-  rules now replace the ones it used. A passing `check` doesn't show what the new ones leave out: compare them when you
-  upgrade, or remove the setting to keep the rules you had.
-  Spotless keeps sorting imports in the plugin's order. Only a `config/checkstyle/checkstyle.xml` in the root project turns
-  that off, and it does so for every project, where it also replaces the plugin's rules.
-  Checkstyle also fails if the file doesn't exist, as when every subproject sets a path that only the root project has. Remove
-  the setting to keep the rules you had, or use the root's file with `rootProject.file(...)`. The plugin already reads the
-  root's `config/checkstyle/`.
+- **Checkstyle rules that your build or another plugin sets now take effect, wherever they're set:** `configFile`,
+  `configDirectory` or `config`, on the `checkstyle` extension or on its tasks, before or after this plugin is applied. In
+  most of those cases the plugin replaced them with its own rules, or with the root's `config/checkstyle/checkstyle.xml`,
+  without saying so. When you upgrade, look for those settings:
+  - Rules set on the tasks after this plugin is applied already took effect: leave them as they are.
+  - For the rest, a passing `check` doesn't show what the new rules leave out. Compare them, or remove the setting to keep the
+    rules you had.
+  - Checkstyle fails if the file doesn't exist, as when every subproject sets a path that only the root project has. Remove
+    the setting, or use the root's file with `rootProject.file(...)`.
+  - Spotless keeps sorting imports in the plugin's order. Only a `config/checkstyle/checkstyle.xml` in the root project turns
+    that off, for every project. It also replaces the plugin's rules in the projects that don't set their own.
 - The plugin no longer adds a Guava floor to consumers' Checkstyle and Error Prone classpaths: the versions it sets,
   Checkstyle `14.5.0` and Error Prone `2.54.0`, bring Guava `33.8.0-jre` themselves. A build that sets an older one may get
   a vulnerable Guava (`CVE-2026-102554`, `GHSA-v5x9-67m3-7m56`) unless it adds its own floor.
