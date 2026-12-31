@@ -240,12 +240,15 @@ class ConsumerBuildTest {
         assertThat(result.output).contains("rule of our own")
     }
 
-    @Test
-    fun checkstyleUsesTheRulesSetOnItsTasksBeforeThePlugin() {
+    @ParameterizedTest
+    @ValueSource(
+        strings = ["configFile = file(\"own/checkstyle.xml\")", "config = resources.text.fromFile(\"own/checkstyle.xml\")"],
+    )
+    fun checkstyleUsesTheRulesSetOnItsTasksBeforeThePlugin(setting: String) {
         val projectDir = sampleConsumer("consumer-early-checkstyle-task")
         projectDir.resolve("settings.gradle.kts").appendText(
             "\n\ngradle.beforeProject {\n    tasks.withType<Checkstyle>().configureEach {\n" +
-                "        configFile = file(\"own/checkstyle.xml\")\n    }\n}\n",
+                "        $setting\n    }\n}\n",
         )
         writeOwnCheckstyleRules(projectDir)
 

@@ -13,10 +13,10 @@
 - With an older toolchain, `sourceCompatibility` and `targetCompatibility` follow it instead of staying at 25, which an IDE
   may read as the project's Java level. The bytecode level is still `options.release`, 25 by default: lower it too, as
   "JDK toolchain" in `docs/reference.md` shows.
-- **Checkstyle rules that your build or another plugin sets now take effect, wherever they're set:** `configFile`,
-  `configDirectory` or `config`, on the `checkstyle` extension or on its tasks, before or after this plugin is applied. In
-  most of those cases the plugin replaced them with its own rules, or with the root's `config/checkstyle/checkstyle.xml`,
-  without saying so. When you upgrade, look for those settings:
+- **Checkstyle rules that your build or another plugin sets now take effect, before or after this plugin is applied:**
+  `configFile`, `configDirectory` or `config` on the `checkstyle` extension, and `configFile` or `config` on its tasks. In most
+  of those cases the plugin replaced them with its own rules, or with the root's `config/checkstyle/checkstyle.xml`, without
+  saying so. When you upgrade, look for those settings:
   - Rules set on the tasks after this plugin is applied already took effect: leave them as they are.
   - For the rest, a passing `check` doesn't show what the new rules leave out. Compare them, or remove the setting to keep the
     rules you had.
@@ -24,6 +24,8 @@
     the setting, or use the root's file with `rootProject.file(...)`.
   - Spotless keeps sorting imports in the plugin's order. Only a `config/checkstyle/checkstyle.xml` in the root project turns
     that off, for every project. It also replaces the plugin's rules in the projects that don't set their own.
+  - On a task, `configDirectory` doesn't choose the rules, only the folder `${config_loc}` stands for. The plugin no longer
+    replaces that folder either, and the bundled rules fail without a `suppressions.xml` in it.
 - The plugin no longer adds a Guava floor to consumers' Checkstyle and Error Prone classpaths: the versions it sets,
   Checkstyle `14.5.0` and Error Prone `2.54.0`, bring Guava `33.8.0-jre` themselves. A build that sets an older one may get
   a vulnerable Guava (`CVE-2026-102554`, `GHSA-v5x9-67m3-7m56`) unless it adds its own floor.
