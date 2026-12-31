@@ -9,8 +9,8 @@
 
 ### Fixed
 - `build` no longer fails when `.git` is read-only, as in some sandboxes, if the plugin already installed the right hook
-  there: with the hook executable and its record in place, it writes nothing. An installed hook that is executable also
-  keeps its permissions, instead of going back to `0755`.
+  there: when the hook is identical and executable, and its record matches, it writes nothing. Such a hook also keeps its
+  permissions, instead of going back to `0755`.
 
 ## 0.7.3 - 2026-12-27
 

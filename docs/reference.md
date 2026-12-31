@@ -275,7 +275,7 @@ components.named<AdhocComponentWithVariants>("java") {
 
 ## Git hook
 
-In the root project, `build` runs `installGitHooks`, and so does `setupProject`. The root project must be the folder that has `.git`: with the build in a subfolder of the repository, no hook is installed. To turn it off, add `tasks.named("installGitHooks") { enabled = false }`.
+In the root project, `build` runs `installGitHooks`, and so does `setupProject`. The root project must be the folder that has `.git`: with the build in a subfolder of the repository, no hook is installed. To turn it off, add `tasks.named("installGitHooks") { enabled = false }`; a hook that is already installed stays active until you delete it.
 
 Before each commit, the bundled hook runs `spotlessApply` on your working copy, then Checkstyle on its `main` and `test` source sets. Then it refuses the commit if a staged file differs from it, because formatting changed the file or part of it is unstaged. It never stages anything: review, `git add`, commit again.
 
