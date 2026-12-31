@@ -11,13 +11,15 @@
 - With an older toolchain, `sourceCompatibility` and `targetCompatibility` follow it instead of staying at 25, which an IDE
   may read as the project's Java level. The bytecode level is still `options.release`, 25 by default: lower it too, as
   "JDK toolchain" in `docs/reference.md` shows.
-- **`checkstyle { configFile = … }` or `configDirectory` in a build script now takes effect.** The plugin ignored it
-  without saying so and kept its own rules. If your build has one, your rules now replace the ones it used. A passing `check`
-  doesn't show what yours leave out: compare them when you upgrade, or remove the setting to keep the rules you had.
+- **Checkstyle's `configFile`, `configDirectory` or `config` now takes effect when a build, or another plugin, sets it on the
+  `checkstyle` extension.** The plugin ignored it without saying so and kept its own rules. If your build has one, those
+  rules now replace the ones it used. A passing `check` doesn't show what the new ones leave out: compare them when you
+  upgrade, or remove the setting to keep the rules you had.
   Spotless keeps sorting imports in the plugin's order. Only a `config/checkstyle/checkstyle.xml` in the root project turns
   that off, and it does so for every project, where it also replaces the plugin's rules.
-  Checkstyle also fails if the file doesn't exist, as when every subproject sets a path that only the root project has: remove
-  the setting from the subprojects, because the plugin already uses the root's `config/checkstyle/`.
+  Checkstyle also fails if the file doesn't exist, as when every subproject sets a path that only the root project has. Remove
+  the setting to keep the rules you had, or use the root's file with `rootProject.file(...)`. The plugin already reads the
+  root's `config/checkstyle/`.
 - The plugin no longer adds a Guava floor to consumers' Checkstyle and Error Prone classpaths: the versions it sets,
   Checkstyle `14.5.0` and Error Prone `2.54.0`, bring Guava `33.8.0-jre` themselves. A build that sets an older one may get
   a vulnerable Guava (`CVE-2026-102554`, `GHSA-v5x9-67m3-7m56`) unless it adds its own floor.
