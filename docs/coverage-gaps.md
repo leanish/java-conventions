@@ -93,7 +93,8 @@ tests. The defects and doc gaps are candidates for 0.7.1. Deliberate behaviors a
   installer can't write fails `build`. When the hook's bytes differ from the source, the installer reads the record to
   decide ownership, and a record with invalid UTF-8 then fails it instead of keeping the hook.
 - **Hooks that are already identical.** On POSIX filesystems an already-identical hook is chmodded to `0755` on every
-  install. That can reset a deliberate mode, or fail in a shared checkout where another user owns the hook.
+  install. That can reset a deliberate mode, or fail in a shared checkout where another user owns the hook. After 0.7.3,
+  only a hook that isn't executable changes, and an up-to-date record isn't written again.
 - **A hooks directory that resolves outside the repository's git directory** (for example through a symbolic link)
   is skipped with a warning. This is deliberate, but the README doesn't mention it.
 - **A directory at `scripts/git-hooks/pre-commit`** fails `build` instead of being ignored.

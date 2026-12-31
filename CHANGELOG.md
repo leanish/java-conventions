@@ -7,6 +7,10 @@
   Checkstyle `14.5.0` and Error Prone `2.54.0`, bring Guava `33.8.0-jre` themselves. A build that sets an older one may get
   a vulnerable Guava (`CVE-2026-102554`, `GHSA-v5x9-67m3-7m56`) unless it adds its own floor.
 
+### Fixed
+- `build` no longer fails when `.git` is read-only, as in some sandboxes, and the right hook is already installed: it writes
+  nothing then. An installed hook that is executable also keeps its permissions, instead of going back to `0755`.
+
 ## 0.7.3 - 2026-12-27
 
 ### Fixed
