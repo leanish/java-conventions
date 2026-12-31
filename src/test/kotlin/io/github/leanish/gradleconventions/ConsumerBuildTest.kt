@@ -205,6 +205,30 @@ class ConsumerBuildTest {
     fun checkstyleUsesTheRulesSetInTheBuildScript(setting: String) {
         val projectDir = sampleConsumer("consumer-own-checkstyle")
         projectDir.resolve("build.gradle.kts").appendText("\n\ncheckstyle {\n    $setting\n}\n")
+        writeOwnCheckstyleRules(projectDir)
+
+        val result = runner(projectDir, "checkstyleMain").buildAndFail()
+
+        assertThat(result.output).contains("rule of our own")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["configFile = file(\"own/checkstyle.xml\")", "configDirectory.set(file(\"own\"))"])
+    fun checkstyleUsesTheRulesSetBeforeThePluginConfiguresIt(setting: String) {
+        val projectDir = sampleConsumer("consumer-early-checkstyle")
+        // As a root build does for its subprojects: this runs as soon as the conventions apply Checkstyle.
+        projectDir.resolve("settings.gradle.kts").appendText(
+            "\n\ngradle.beforeProject {\n    plugins.withId(\"checkstyle\") {\n" +
+                "        extensions.configure<CheckstyleExtension> { $setting }\n    }\n}\n",
+        )
+        writeOwnCheckstyleRules(projectDir)
+
+        val result = runner(projectDir, "checkstyleMain").buildAndFail()
+
+        assertThat(result.output).contains("rule of our own")
+    }
+
+    private fun writeOwnCheckstyleRules(projectDir: File) {
         writeFile(
             projectDir,
             "own/checkstyle.xml",
@@ -219,10 +243,6 @@ class ConsumerBuildTest {
             </module>
             """.trimIndent(),
         )
-
-        val result = runner(projectDir, "checkstyleMain").buildAndFail()
-
-        assertThat(result.output).contains("rule of our own")
     }
 
     @Test

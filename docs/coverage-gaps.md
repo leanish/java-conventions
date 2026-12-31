@@ -9,8 +9,6 @@ Found by the 0.8.0 release reviews and accepted.
 
 - **Guava with an older tool.** A build that sets an older Checkstyle or Error Prone can get a Guava affected by
   `CVE-2026-102554` and `GHSA-v5x9-67m3-7m56`. Use the plugin's versions, or add your own floor.
-- **An unreadable hook record.** If the hook is already installed and you can write but not read
-  `pre-commit.java-conventions.sha256`, `build` fails. Delete that file: the next `build` writes it again.
 - **This repository's tests** don't check the Guava that Checkstyle and Error Prone resolve, or turning the hook off. Both
   were tried by hand.
 

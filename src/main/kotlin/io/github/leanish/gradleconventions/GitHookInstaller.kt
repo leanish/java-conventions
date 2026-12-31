@@ -79,7 +79,7 @@ internal object GitHookInstaller {
                 makeExecutable(hook)
             }
             val digest = sha256(source)
-            if (Files.notExists(record) || !Files.readAllBytes(record).contentEquals(digest.toByteArray())) {
+            if (!Files.isReadable(record) || !Files.readAllBytes(record).contentEquals(digest.toByteArray())) {
                 Files.writeString(record, digest)
             }
             return HookInstallOutcome.UNCHANGED
