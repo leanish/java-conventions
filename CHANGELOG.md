@@ -12,8 +12,8 @@
   may read as the project's Java level. The bytecode level is still `options.release`, 25 by default: lower it too, as
   "JDK toolchain" in `docs/reference.md` shows.
 - **`checkstyle { configFile = … }` or `configDirectory` in a build script now takes effect.** The plugin ignored it
-  without saying so and kept its own rules. If your build has one, it starts to apply: run `./gradlew check` when you
-  upgrade, or remove it to keep the rules you had.
+  without saying so and kept its own rules. If your build has one, your rules now replace the ones it used. A passing `check`
+  doesn't show what yours leave out: compare them when you upgrade, or remove the setting to keep the rules you had.
 - The plugin no longer adds a Guava floor to consumers' Checkstyle and Error Prone classpaths: the versions it sets,
   Checkstyle `14.5.0` and Error Prone `2.54.0`, bring Guava `33.8.0-jre` themselves. A build that sets an older one may get
   a vulnerable Guava (`CVE-2026-102554`, `GHSA-v5x9-67m3-7m56`) unless it adds its own floor.

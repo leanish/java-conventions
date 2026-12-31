@@ -156,7 +156,7 @@ checkstyle {
 }
 ```
 
-With `configFile` alone, `${config_loc}` in your rules is still the folder with the files described above. If they load others next to them, set the folder instead, with a `checkstyle.xml` in it: `configDirectory.set(file("my-checkstyle"))`.
+That file replaces the plugin's rules. With `configFile` alone, `${config_loc}` is the generated folder, by default `build/generated/checkstyle`, which has only the `checkstyle.xml` and `suppressions.xml` described above. If your rules load other files, set the folder instead, with a `checkstyle.xml` in it: `configDirectory.set(file("my-checkstyle"))`.
 
 The bundled rules reject Jackson 2 imports (`com.fasterxml.jackson.core` and `.databind`) in favor of Jackson 3's `tools.jackson.*`; `com.fasterxml.jackson.annotation` is allowed. To keep Jackson 2, suppress that one rule in `suppressions.xml`: `<suppress id="jacksonTwoImport" files=".*"/>`.
 
