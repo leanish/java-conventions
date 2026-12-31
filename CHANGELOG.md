@@ -8,8 +8,9 @@
   JVM without saying so. Two consequences: such a build now needs that JVM to run its tests, and the plugin no longer
   overrides a launcher that another plugin sets as a default. A `JavaExec` task can now also choose its JDK with
   `setExecutable(...)`.
-- With an older toolchain, `sourceCompatibility` and `targetCompatibility` follow it instead of staying at 25, so an IDE
-  that reads them no longer offers a newer Java than the toolchain compiles.
+- With an older toolchain, `sourceCompatibility` and `targetCompatibility` follow it instead of staying at 25, which an IDE
+  may read as the project's Java level. The bytecode level is still `options.release`, 25 by default: lower it too, as
+  "JDK toolchain" in `docs/reference.md` shows.
 - The plugin no longer adds a Guava floor to consumers' Checkstyle and Error Prone classpaths: the versions it sets,
   Checkstyle `14.5.0` and Error Prone `2.54.0`, bring Guava `33.8.0-jre` themselves. A build that sets an older one may get
   a vulnerable Guava (`CVE-2026-102554`, `GHSA-v5x9-67m3-7m56`) unless it adds its own floor.
