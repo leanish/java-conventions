@@ -3,6 +3,57 @@
 One section per release: its candidates, what each reviewer added, the rough cost per model, and the evidence of the
 real runs. Known limitations are in [coverage-gaps.md](coverage-gaps.md).
 
+## 0.8.0 (2026-12-31)
+
+Released from `v0.8.0-rc.1` (ef11589) as `v0.8.0` (79e54a4), compared with the deployed `v0.7.3`. Published to the
+Gradle Plugin Portal and, from the tag, to GitHub Packages.
+
+### Candidates
+
+One, **rc.1** (ef11589). It has the Guava floor's removal (#182), five fixes from a quality review of the whole project
+(#184 to #188), and what the release reviews corrected (#189 to #194). Seven commits were reviewed before it was tagged.
+From #191 on, only texts, tests and one code comment changed: the plugin's JAR is the same.
+
+### Reviews per commit
+
+Every commit had three Haiku reviewers and an unprimed Sol. Astra joined, in Sol's thread, from the third one on. Haiku
+found no blocker in any of them.
+
+- **d581eaf.** Sol: the upgrade note could make a passing `check` look like proof that no rule was lost. Fixed in #189.
+- **0ced7c6.** Sol: a Checkstyle file that doesn't exist now fails the build. Announced in #190.
+- **59ee306.** Astra: `configDirectory`, set before the plugin configures Checkstyle, was still replaced. Fixed in code in
+  #191, along with the hook's unreadable record.
+- **c4ae932.** Astra: `config` takes effect too, and the note didn't name it. Fixed in #192. That PR was merged with an
+  objection of Astra's unread, because the command that printed its reply cut the first lines. The next review raised it again.
+- **c4a40ac.** Astra: the same goes for rules and launchers set on the tasks before the plugin. Reproduced with tests that
+  fail on 0.7.3, and announced in general terms in #193.
+- **58855ae.** Sol: on a task, `configDirectory` doesn't choose the rules, as #193 said. Fixed in #194.
+- **ef11589.** Sol and Astra: no blocker. Astra approved the candidate.
+
+Sol also reported, and withdrew each time, the missing Guava floor with an older tool, and a hook that keeps the
+permissions its owner gave it. Both are announced in the CHANGELOG.
+
+### Rough cost
+
+- Haiku: about 900K tokens (three reviewers, seven commits, and two of the fixes).
+- Sol and Astra, medium effort: about 10M input tokens in seven threads, more than 90% of them cached.
+
+### Real runs
+
+- `./gradlew check` on every reviewed commit and on the release PR, 213 tests at the end, none skipped, and the full CI on
+  each, with Gradle on JDK 17 and 21 too.
+- `clean build` of three adopters on rc.1, from Maven local: 464, 261 and 360 tests, none skipped. The last one also passed
+  its mutation tests, and its tests with Gradle on JDK 17.
+- A new repository on rc.1: `build` installed the hook, which let a good commit through and stopped one with a star import.
+  With a read-only hooks folder, `build` passed.
+- The eight tests of Checkstyle rules and launchers that a build sets, against 0.7.3's code: all fail there.
+- One adopter's `clean check` with exactly 0.8.0, before publishing from Maven local and after it from the Portal. The
+  Portal's JAR is the one tested.
+- The "Publishing GitHub Packages" run from `v0.8.0` (Actions run 53040564042) passed on its second attempt. The first
+  uploaded the JAR and stopped because GitHub still answered 404 for it; rerunning only that job completed the version.
+
+Not run: a toolchain with a real J9.
+
 ## 0.7.3 (2026-12-27)
 
 Released from `v0.7.3-rc.3` (8b894d4) as `v0.7.3` (3083672), compared with the deployed `v0.7.2`. Published to the
