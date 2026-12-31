@@ -9,7 +9,7 @@
 
 ### Fixed
 - With the configuration cache on and a detected base package, editing or adding a class could make Gradle configure the
-  whole build again. Now that happens only when the detected packages change.
+  whole build again. Now such an edit does that only when it changes the detected packages.
 - `leanish.conventions.basePackage` accepts spaces around its commas, as in `com.acme.app, com.acme.lib`. They made
   `compileJava` fail with an Error Prone message that didn't name the property. A value without any package, such as `,`,
   now fails and names it.
