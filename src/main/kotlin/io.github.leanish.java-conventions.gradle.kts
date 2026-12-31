@@ -115,7 +115,7 @@ spotless {
     java {
         removeUnusedImports()
         // Same order as the bundled Checkstyle ImportOrder rule (static imports, then java, javax, org, com, everything
-        // else), so spotlessApply fixes what Checkstyle would reject. A project's own Checkstyle config keeps its order.
+        // else), so spotlessApply fixes what Checkstyle would reject. The root's own checkstyle.xml may want another one.
         if (!rootProject.file("config/checkstyle/checkstyle.xml").exists()) {
             importOrder("\\#", "java", "javax", "org", "com", "")
         }
