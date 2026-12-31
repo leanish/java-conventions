@@ -1146,32 +1146,36 @@ class GradleConventionsPluginTest {
 
     @Test
     fun compilesTestsAndRunsWithTheDefaultToolchain() {
-        assertThat(printedJavaVersions("toolchain-default", buildScript = ""))
-            .containsExactly("source=25", "target=25", "release=25", "test=25", "run=25", "pitest=25")
+        val projectDir = writeJavaVersionsBuild("toolchain-default", buildScript = "")
+
+        val result = javaVersionsRunner(projectDir).build()
+
+        assertThat(result.output.lines())
+            .contains("source=25", "target=25", "release=25", "test=25", "run=25", "pitest=25")
     }
 
     @Test
-    fun testsAndRunsWithAToolchainSetAfterThePlugin() {
-        val versions = printedJavaVersions(
-            "toolchain-21",
-            buildScript = "java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))",
-        )
-
-        assertThat(versions).containsExactly("source=21", "target=21", "release=25", "test=21", "run=21", "pitest=21")
-    }
-
-    @Test
-    fun testsAskForEveryAttributeOfTheToolchain() {
+    fun testsAndRunsWithEverySettingOfAToolchainSetAfterThePlugin() {
         val projectDir = writeJavaVersionsBuild(
-            "toolchain-native-image",
-            // No such JDK: what fails to resolve it shows which attributes it was asked for.
-            buildScript = "java.toolchain.vendor.set(JvmVendorSpec.matching(\"no-such-vendor\"))\n" +
-                "java.toolchain.implementation.set(JvmImplementation.J9)",
+            "toolchain-after-plugin",
+            // No such JDK: what fails to resolve it shows which settings it was asked for.
+            buildScript = """
+                java.toolchain {
+                    languageVersion.set(JavaLanguageVersion.of(21))
+                    vendor.set(JvmVendorSpec.matching("no-such-vendor"))
+                    implementation.set(JvmImplementation.J9)
+                }
+            """.trimIndent(),
         )
 
         val result = javaVersionsRunner(projectDir).buildAndFail()
 
-        assertThat(result.output).contains("printTestLauncher").contains("implementation=J9")
+        assertThat(result.output.lines()).contains("source=21", "target=21", "release=25")
+        for (launcher in listOf("test", "run", "pitest")) {
+            assertThat(result.output.substringAfter("Execution failed for task ':${launcher}Version'").lines().take(5))
+                .describedAs(launcher)
+                .anyMatch { it.contains("languageVersion=21") && it.contains("implementation=J9") }
+        }
     }
 
     @Test
@@ -1187,12 +1191,11 @@ class GradleConventionsPluginTest {
 
             public final class Main {
                 public static void main(String[] args) {
-                    System.out.println("ran on " + System.getProperty("java.home"));
+                    System.out.println("ran on " + System.getProperty("java.specification.version"));
                 }
             }
             """.trimIndent(),
         )
-        val javaHome = File(System.getProperty("java.home")).canonicalPath
         writeFile(
             projectDir,
             "build.gradle.kts",
@@ -1201,12 +1204,12 @@ class GradleConventionsPluginTest {
                 id("io.github.leanish.java-conventions")
             }
 
-            java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
-            tasks.compileJava { options.release.set(21) }
+            val otherJdk = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) }
+            tasks.compileJava { options.release.set(17) }
             tasks.register<JavaExec>("run") {
                 classpath = sourceSets.main.get().runtimeClasspath
                 mainClass.set("io.github.leanish.Main")
-                setExecutable("$javaHome/bin/java")
+                setExecutable(otherJdk.get().executablePath.asFile.path)
             }
             """.trimIndent(),
         )
@@ -1218,17 +1221,13 @@ class GradleConventionsPluginTest {
             .withPluginClasspath()
             .build()
 
-        assertThat(result.output).contains("ran on $javaHome")
+        assertThat(result.output).contains("ran on 17")
     }
-
-    private fun printedJavaVersions(name: String, buildScript: String): List<String> =
-        javaVersionsRunner(writeJavaVersionsBuild(name, buildScript)).build().output.lines()
-            .filter { it.matches(Regex("""(source|target|release|test|run|pitest)=.*""")) }
 
     private fun javaVersionsRunner(projectDir: File): GradleRunner =
         GradleRunner.create()
             .withProjectDir(projectDir)
-            .withArguments("printTestLauncher", "printJavaVersions", "--quiet")
+            .withArguments("compilerVersions", "testVersion", "runVersion", "pitestVersion", "--continue", "--quiet")
             .withEnvironment(environmentWithoutConventionsOverrides())
             .withPluginClasspath()
 
@@ -1247,24 +1246,21 @@ class GradleConventionsPluginTest {
                 id("io.github.leanish.java-conventions")
             }
 
-            """.trimIndent() + buildScript + """
-
-            val run = tasks.register<JavaExec>("run")
-            fun versionOf(launcher: Provider<JavaLauncher>) = launcher.map { it.metadata.languageVersion.asInt() }
-            tasks.register("printTestLauncher") {
-                val launcher = tasks.test.flatMap { it.javaLauncher }
-                doLast { launcher.get() }
-            }
-            tasks.register("printJavaVersions") {
+            """.trimIndent() + "\n" + buildScript + "\n" + """
+            tasks.register("compilerVersions") {
                 doLast {
                     println("source=" + java.sourceCompatibility.majorVersion)
                     println("target=" + java.targetCompatibility.majorVersion)
                     println("release=" + tasks.compileJava.get().options.release.get())
-                    println("test=" + versionOf(tasks.test.get().javaLauncher).get())
-                    println("run=" + versionOf(run.get().javaLauncher).get())
-                    println("pitest=" + versionOf(tasks.named<PitestTask>("pitest").get().javaLauncher).get())
                 }
             }
+            fun printVersion(name: String, launcher: () -> Provider<JavaLauncher>) = tasks.register(name + "Version") {
+                doLast { println(name + "=" + launcher().get().metadata.languageVersion) }
+            }
+            val run = tasks.register<JavaExec>("run")
+            printVersion("test") { tasks.test.get().javaLauncher }
+            printVersion("run") { run.get().javaLauncher }
+            printVersion("pitest") { tasks.named<PitestTask>("pitest").get().javaLauncher }
             """.trimIndent(),
         )
         return projectDir
