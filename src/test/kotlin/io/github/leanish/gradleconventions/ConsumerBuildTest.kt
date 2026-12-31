@@ -5,6 +5,8 @@ import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.io.File
 import java.nio.file.Path
 
@@ -175,13 +177,14 @@ class ConsumerBuildTest {
         assertThat(result.output).contains("[AvoidStarImport]")
     }
 
-    @Test
-    fun checkstyleUsesTheFileSetInTheBuildScript() {
+    @ParameterizedTest
+    @ValueSource(strings = ["configFile = file(\"own/checkstyle.xml\")", "configDirectory.set(file(\"own\"))"])
+    fun checkstyleUsesTheRulesSetInTheBuildScript(setting: String) {
         val projectDir = sampleConsumer("consumer-own-checkstyle")
-        projectDir.resolve("build.gradle.kts").appendText("\n\ncheckstyle {\n    configFile = file(\"own-checkstyle.xml\")\n}\n")
+        projectDir.resolve("build.gradle.kts").appendText("\n\ncheckstyle {\n    $setting\n}\n")
         writeFile(
             projectDir,
-            "own-checkstyle.xml",
+            "own/checkstyle.xml",
             """
             <?xml version="1.0"?>
             <!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
