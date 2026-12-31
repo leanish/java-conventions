@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 - 2026-12-31
 
 ### Changed
 - By default, tests, `JavaExec` tasks and PIT now use every setting of your toolchain, as compilation already did. The plugin
