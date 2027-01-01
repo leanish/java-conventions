@@ -300,7 +300,7 @@ To commit only part of a file, stash the rest or use `git commit --no-verify`.
 | Workflow | What it does |
 | --- | --- |
 | `ci.yml` | Builds with a JDK 17 toolchain; Gradle and the tests run on JDK 25 |
-| `testing-legacy-jdk.yml` | On every PR that isn't a draft, next to `ci.yml`, runs the tests on JDK 17 and 21, with `-PjavaConventions.runtimeJdkVersion=<version>` (only for this project) |
+| `testing-legacy-jdk.yml` | Runs the tests on JDK 17 and 21, with `-PjavaConventions.runtimeJdkVersion=<version>` (only for this project): on PRs that aren't drafts, by hand, and before `publishing-github.yml` publishes |
 | `supply-chain.yml` | Runs the [leanish-development](https://github.com/leanish/leanish-development) gate. It checks PRs for new vulnerabilities, enforces the release-age policy and cooldown, and requires new or changed GitHub action references to be pinned: a full commit, and a comment with the full release tag that points at it, such as `# v7.0.1`. It scans `main` on every push and daily |
 | `publishing-github.yml` | Runs the first two, and if they pass, publishes the plugin with the reusable workflow below |
 
