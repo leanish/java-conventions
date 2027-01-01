@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.xml.sax.InputSource
 import java.io.File
 import java.io.StringReader
+import java.lang.module.ModuleDescriptor.Version
 import java.nio.file.Path
 import java.util.jar.JarFile
 import javax.xml.parsers.DocumentBuilderFactory
@@ -108,6 +109,46 @@ class GradleConventionsPluginTest {
             .build()
 
         assertThat(result.output).contains("checkstyleVersion=14.4.0")
+    }
+
+    @Test
+    fun qualityToolsResolveAPatchedGuava() {
+        val projectDir = tempDir.resolve("quality-tools-guava").toFile()
+        projectDir.mkdirs()
+        writeRequiredConventionsProperties(projectDir)
+        writeFile(projectDir, "settings.gradle.kts", "rootProject.name = \"quality-tools-guava\"")
+        writeFile(
+            projectDir,
+            "build.gradle.kts",
+            $$"""
+            plugins {
+                id("io.github.leanish.java-conventions")
+            }
+
+            tasks.register("dumpGuavaVersions") {
+                doLast {
+                    for (name in listOf("checkstyle", "annotationProcessor")) {
+                        val guava = configurations.getByName(name).resolvedConfiguration.resolvedArtifacts
+                            .single { it.moduleVersion.id.group == "com.google.guava" && it.name == "guava" }
+                        println("$name=${guava.moduleVersion.id.version}")
+                    }
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val result = GradleRunner.create()
+            .withProjectDir(projectDir)
+            .withArguments("dumpGuavaVersions", "--quiet")
+            .withPluginClasspath()
+            .build()
+
+        // The plugin's old floor against CVE-2026-102554 and GHSA-v5x9-67m3-7m56: now the tools have to bring it themselves.
+        val patched = Version.parse("33.8.0-jre")
+        for (configuration in listOf("checkstyle", "annotationProcessor")) {
+            val guava = result.output.lines().single { it.startsWith("$configuration=") }.substringAfter("=")
+            assertThat(Version.parse(guava)).describedAs(configuration).isGreaterThanOrEqualTo(patched)
+        }
     }
 
     @Test
@@ -1180,8 +1221,9 @@ class GradleConventionsPluginTest {
         }
     }
 
-    @Test
-    fun keepsALauncherSetBeforeThePluginConfiguresTheTasks() {
+    @ParameterizedTest
+    @ValueSource(strings = ["set", "convention"])
+    fun keepsALauncherSetBeforeThePluginConfiguresTheTasks(setter: String) {
         val projectDir = writeJavaVersionsBuild("toolchain-earlier-launcher", "")
         // As a root build does for its subprojects.
         projectDir.resolve("settings.gradle.kts").appendText(
@@ -1192,8 +1234,8 @@ class GradleConventionsPluginTest {
                 plugins.withId("java") {
                     val otherJdk = extensions.getByType<JavaToolchainService>()
                         .launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) }
-                    tasks.withType<Test>().configureEach { javaLauncher.set(otherJdk) }
-                    tasks.withType<JavaExec>().configureEach { javaLauncher.set(otherJdk) }
+                    tasks.withType<Test>().configureEach { javaLauncher.$setter(otherJdk) }
+                    tasks.withType<JavaExec>().configureEach { javaLauncher.$setter(otherJdk) }
                 }
             }
             """.trimIndent(),

@@ -15,6 +15,7 @@ Found by the 0.8.0 release reviews and accepted.
   can't, Git skips it for that one, with a warning. Run `chmod 755` on it.
 - **This repository's tests** don't check the Guava that Checkstyle and Error Prone resolve, turning the hook off, or a
   launcher set with `convention(...)`. The first two were tried by hand.
+  Tests added after 0.8.0 cover the Guava and the launcher.
 
 ## 0.7.3
 
