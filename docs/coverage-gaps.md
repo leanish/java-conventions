@@ -14,7 +14,7 @@ Found by the 0.8.0 release reviews and accepted.
 - **An installed hook keeps its permissions.** If its owner's account can run it and another account using the same checkout
   can't, Git skips it for that one, with a warning. Run `chmod 755` on it.
 - **This repository's tests** don't check the Guava that Checkstyle and Error Prone resolve, turning the hook off, or a
-  launcher set with `convention(...)`. The first two were tried by hand.
+  launcher set with `convention(...)`. The first two were tried by hand. The Guava and the launcher are tested since then.
 
 ## 0.7.3
 

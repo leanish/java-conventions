@@ -41,6 +41,11 @@
 - `leanish.conventions.basePackage` accepts spaces around its commas, as in `com.acme.app, com.acme.lib`. They made
   `compileJava` fail with an Error Prone message that didn't name the property. A value without any package, such as `,`,
   now fails and names it.
+- `installGitHooks`'s description no longer says that it keeps every hook it didn't install or that was edited. It points to
+  the exceptions, under "Git hook" in `docs/reference.md`.
+
+### Build and verification
+- The plugin's own build no longer sets the version of `kotlin-dsl`: Gradle picks the one it expects.
 
 ## 0.7.3 - 2026-12-27
 
